@@ -1313,14 +1313,14 @@ namespace AppForSEII.Web.API
                         }
                         else
                         if (status_ == 400)
-                        {
-                            var objectResponse_ = await ReadObjectResponseAsync<string>(response_, headers_, cancellationToken).ConfigureAwait(false);
-                            if (objectResponse_.Object == null)
-                            {
-                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
-                            }
-                            throw new ApiException<string>("Bad Request", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
-                        }
+{
+    var objectResponse_ = await ReadObjectResponseAsync<ValidationProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+    if (objectResponse_.Object == null)
+    {
+        throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+    }
+    throw new ApiException<ValidationProblemDetails>("Bad Request", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+}
                         else
                         if (status_ == 409)
                         {
@@ -1882,6 +1882,9 @@ namespace AppForSEII.Web.API
         [Newtonsoft.Json.JsonProperty("calificacionMedia", Required = Newtonsoft.Json.Required.DisallowNull, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
         public double CalificacionMedia { get; set; }
 
+        [Newtonsoft.Json.JsonProperty("precioCompra", Required = Newtonsoft.Json.Required.DisallowNull, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public double PrecioCompra { get; set; }
+
         [Newtonsoft.Json.JsonProperty("fechaLanzamiento", Required = Newtonsoft.Json.Required.DisallowNull, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
         [Newtonsoft.Json.JsonConverter(typeof(DateFormatConverter))]
         public System.DateTimeOffset FechaLanzamiento { get; set; }
@@ -1983,6 +1986,8 @@ namespace AppForSEII.Web.API
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ResenaDetailDTO
     {
+        [Newtonsoft.Json.JsonProperty("id", Required = Newtonsoft.Json.Required.DisallowNull, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public int Id { get; set; }
 
         [Newtonsoft.Json.JsonProperty("nombre", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
         public string Nombre { get; set; }
@@ -2006,24 +2011,31 @@ namespace AppForSEII.Web.API
     {
 
         [Newtonsoft.Json.JsonProperty("nombre", Required = Newtonsoft.Json.Required.Always)]
-        [System.ComponentModel.DataAnnotations.Required]
+        [System.ComponentModel.DataAnnotations.Required(
+    ErrorMessage = "El nombre es obligatorio.")]
         public string Nombre { get; set; }
 
         [Newtonsoft.Json.JsonProperty("apellidos", Required = Newtonsoft.Json.Required.Always)]
-        [System.ComponentModel.DataAnnotations.Required]
+        [System.ComponentModel.DataAnnotations.Required(
+    ErrorMessage = "Los apellidos son obligatorios.")]
         public string Apellidos { get; set; }
 
         [Newtonsoft.Json.JsonProperty("direccion", Required = Newtonsoft.Json.Required.Always)]
-        [System.ComponentModel.DataAnnotations.Required]
+        [System.ComponentModel.DataAnnotations.Required(
+    ErrorMessage = "La dirección es obligatoria.")]
         public string Direccion { get; set; }
 
         [Newtonsoft.Json.JsonProperty("telefono", Required = Newtonsoft.Json.Required.Always)]
-        [System.ComponentModel.DataAnnotations.Required]
+        [System.ComponentModel.DataAnnotations.Required(
+    ErrorMessage = "El teléfono es obligatorio.")]
         public string Telefono { get; set; }
 
         [Newtonsoft.Json.JsonProperty("tituloResena", Required = Newtonsoft.Json.Required.Always)]
-        [System.ComponentModel.DataAnnotations.Required]
-        [System.ComponentModel.DataAnnotations.StringLength(20, MinimumLength = 10)]
+        [System.ComponentModel.DataAnnotations.Required(
+    ErrorMessage = "El título de la reseña es obligatorio.")]
+[System.ComponentModel.DataAnnotations.StringLength(
+    20, MinimumLength = 10,
+    ErrorMessage = "El título debe tener entre 10 y 20 caracteres.")]
         public string TituloResena { get; set; }
 
         [Newtonsoft.Json.JsonProperty("resenaItems", Required = Newtonsoft.Json.Required.Always)]

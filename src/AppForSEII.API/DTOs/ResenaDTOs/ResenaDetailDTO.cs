@@ -11,6 +11,17 @@ public class ResenaDetailDTO
         ResenaItems = resenas;
     }
 
+
+    public ResenaDetailDTO(string nombre, string apellidos, string telefono, DateTime fechaResena, IList<ResenaItemDTO> resenas, int id)
+        {
+            Nombre = nombre;
+            Apellidos = apellidos;
+            Telefono = telefono;
+            FechaResena = fechaResena;
+            ResenaItems = resenas;
+            Id = id;
+        }
+    public int Id { get; set; }
     public string Nombre { get; set; }
     public string Apellidos { get; set; }
     public string Telefono { get; set; }
