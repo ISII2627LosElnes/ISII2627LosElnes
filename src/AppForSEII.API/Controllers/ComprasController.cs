@@ -56,7 +56,10 @@ public class ComprasController : ControllerBase
                 c.MetodoPago is GooglePay? "Google Pay" : 
                 c.MetodoPago is PayPal? "PayPal" : "Desconocido"
 
-            ))
+            )
+            {
+                Id = c.Id
+            })
             .FirstOrDefaultAsync();
 
         if (compra == null)
@@ -173,7 +176,10 @@ public class ComprasController : ControllerBase
             nuevaCompra.CodigoDescuento, 
             itemsDTO,                    
             metodoPago.GetType().Name    
-        );
+        )
+        {
+            Id = nuevaCompra.Id
+        };
 
         return CreatedAtAction(nameof(GetDetailsForCompras), new { id = nuevaCompra.Id }, compraDetail);
     }
