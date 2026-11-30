@@ -13,6 +13,19 @@ public class ReposicionDetailDTO
         MetodoPago = metodoPago;
     }
 
+    public ReposicionDetailDTO(int id, string nombre, string apellido, string telefono, DateTime fechaReposicion, double precioTotal, IList<ReposicionItemDTO> reposicionItems, String metodoPago)
+    {
+        Nombre = nombre;
+        Apellido = apellido;
+        Telefono = telefono;
+        FechaReposicion = fechaReposicion;
+        PrecioTotal = precioTotal;
+        ReposicionItems = reposicionItems;
+        MetodoPago = metodoPago;
+        Id = id;
+    }
+
+    public int Id { get; set; }
     public string Nombre { get; set; }
     public string Apellido { get; set; }
     public string Telefono { get; set; }

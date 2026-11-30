@@ -160,6 +160,7 @@ public class ReposicionesController : ControllerBase
         }
 
         var reposicionDetail = new ReposicionDetailDTO(
+            nuevaReposicion.Id,
             reposicionDTO.Nombre,
             reposicionDTO.Apellido,
             reposicionDTO.Telefono,
