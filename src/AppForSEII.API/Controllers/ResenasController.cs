@@ -43,7 +43,8 @@ public class ResenasController : ControllerBase
                     ri.Libro.TipoLibro.ToString(),
                     ri.Calificacion,
                     ri.Descripcion
-                )).ToList()
+                )).ToList(),
+                r.Id
             ))
             .FirstOrDefaultAsync();
 
@@ -57,7 +58,7 @@ public class ResenasController : ControllerBase
     [HttpPost]
     [Route("[action]")]
     [ProducesResponseType(typeof(ResenaDetailDTO), (int)HttpStatusCode.Created)]//devuelve el OK 201 + el detalle porque al hacer el post te enseña lo que has hecho
-    [ProducesResponseType(typeof(string),(int)HttpStatusCode.BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), (int)HttpStatusCode.BadRequest)]
     [ProducesResponseType(typeof(string),(int)HttpStatusCode.Conflict)]
     public async Task<ActionResult> CreateResena(ResenaForCreateDTO resenaForCreate)
     {
@@ -128,8 +129,11 @@ public class ResenasController : ControllerBase
         user.Surname,
         user.PhoneNumber,
         resena.FechaResena,
-        resenaForCreate.ResenaItems
+        resenaForCreate.ResenaItems,
+        resena.Id
         );
+
+        
         //devolver la reseña creada
         return CreatedAtAction("GetDetailsForResenas", new {id=resena.Id}, resenaDetail);
 

@@ -39,7 +39,8 @@ namespace AppForSEII.API.Controllers
                 libro.Editorial.Nombre,
                 libro.Autor,
                 libro.CalificacionMedia,
-                libro.FechaLanzamiento))
+                libro.FechaLanzamiento,
+                libro.PrecioCompra))
             .ToListAsync();
 
             return Ok(libros);

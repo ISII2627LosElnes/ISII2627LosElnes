@@ -1,0 +1,300 @@
+@* directivas *@
+@page "/resenas/createresena"
+@using AppForSEII.Web.API
+@using Microsoft.AspNetCore.Authorization
+@using AppForSEII.Web.Components.Shared
+
+@* inyeccion de dependencias *@
+@inject AppForSEIIAPIClient apiservice
+@inject ResenaStateContainer resenaState
+@inject NavigationManager Navigation
+
+
+@attribute [Authorize]
+
+<PageTitle>Publicar reseña</PageTitle>
+
+<h3>Publicar reseña</h3>
+
+<EditForm Model="resena" OnValidSubmit="OpenDialog">
+
+    @* validacion de los datos introducidos *@
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+
+
+@*resumen de la Reseña *@
+<div class="mt-4">
+    <h4>Detalle de la reseña</h4>
+
+<p>
+    <b>Libros seleccionados:</b> @resenaState.LibrosSeleccionados.Count
+
+    <button class="btn btn-outline-primary" type="button"
+            @onclick="ModifyResenaItems" id="ModifyLibros">
+        Modificar libros
+    </button>
+</p>
+</div>
+
+@* tabla de libros seleccionados *@
+<div class="table-responsive">
+    <table class="table table-striped table-hover" id="TableOfResenaItems">
+        <thead>
+            <tr>
+                <th>Tipo de libro</th>
+                <th>Título</th>
+                <th>Calificación media</th>
+                <th>Editorial</th>
+                <th>Precio</th>
+                <th>Calificación</th>
+                <th>Descripción</th>
+                <th>Acción</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var libro in resenaState.LibrosSeleccionados)
+            {
+                 var item = resena.ResenaItems.First(ri => ri.Titulo == libro.Titulo);
+                <tr id="LibroData_@libro.Id">
+                    <td>@libro.TipoLibro</td>
+                    <td>@libro.Titulo</td>
+                    <td>@libro.CalificacionMedia</td>
+                    <td>@libro.Editorial</td>
+                    <td>@libro.PrecioCompra.ToString("F2") €</td>@*F2 PARA DOS DECIMALES*@
+                    @*campos editables*@
+                    <td>
+                        <InputSelect @bind-Value="item.Calificacion"
+                                    class="form-select" id="@($"Calificacion_{libro.Id}")">
+                            <option value="0">Seleccionar</option>
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                            <option value="5">5</option>
+                        </InputSelect>
+                    </td>
+
+                    <td>
+                        <InputText @bind-Value="item.Descripcion"
+                                class="form-control" id="@($"Descripcion_{libro.Id}")" />
+                    </td>
+                    <td>
+                        <button class="btn btn-outline-danger" type="button"
+                                @onclick="() => RemoveLibro(libro)"
+                                id="@($"Eliminar_{libro.Id}")">
+                            Eliminar
+                        </button>
+                    </td>
+
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+
+
+
+@* nombre y apellidos *@
+<div class="row g-2">
+    <div class="col-md">
+        <div class="form-floating mb-3">
+            <InputText @bind-Value="resena.Nombre" class="form-control" id="Nombre" />
+            <label for="Nombre">Nombre</label>
+        </div>
+    </div>
+
+    <div class="col-md">
+        <div class="form-floating mb-3">
+            <InputText @bind-Value="resena.Apellidos" class="form-control" id="Apellidos" />
+            <label for="Apellidos">Apellidos</label>
+        </div>
+    </div>
+</div>
+
+@* direccion y teléfono. *@
+<div class="row g-2">
+    <div class="col-md">
+        <div class="form-floating mb-3">
+            <InputText @bind-Value="resena.Direccion" class="form-control" id="Direccion" />
+            <label for="Direccion">Dirección</label>
+        </div>
+    </div>
+
+    <div class="col-md">
+        <div class="form-floating mb-3">
+            <InputText @bind-Value="resena.Telefono" class="form-control" id="Telefono" />
+            <label for="Telefono">Teléfono</label>
+        </div>
+    </div>
+</div>
+
+@*título de la reseña*@
+<div class="row g-2">
+    <div class="col-md">
+        <div class="form-floating mb-3">
+            <InputText @bind-Value="resena.TituloResena" class="form-control" id="TituloResena" />
+            <label for="TituloResena">Título de la reseña</label>
+        </div>
+    </div>
+</div>
+
+@*boton para publicar la reseña *@
+<div class="row">
+    <div class="col-md">
+        <button class="btn btn-primary" type="submit" id="Submit"
+                disabled="@(resenaState.LibrosSeleccionados.Count == 0)">
+            Publicar reseña
+        </button>
+    </div>
+</div>
+
+</EditForm>
+
+
+@* dialogo de confirmacion *@
+@if (DialogIsOpen)
+{
+    <Dialog Caption="Publicar reseña"
+            Message="¿Deseas publicar la reseña de los libros seleccionados?"
+            OnClose="@OnDialogClose"
+            Type=Dialog.Category.SaveNot>
+    </Dialog>
+}
+
+@* dialogo de error *@
+@if (DialogOKIsOpen)
+{
+    <Dialog Caption="¡Error!"
+            Message="@DialogOKMessage"
+            OnClose="@OnDialogOKClose"
+            Type=Dialog.Category.Okay>
+    </Dialog>
+}
+
+
+@code {
+    private ResenaForCreateDTO resena => resenaState.Resena;
+
+    private bool DialogIsOpen;
+private bool OkCancel = false;
+
+private bool DialogOKIsOpen;
+private string DialogOKMessage = "";
+
+    private void ModifyResenaItems()
+{
+    Navigation.NavigateTo("/resenas/listlibrospararesenar");
+}
+
+private void RemoveLibro(LibroParaResenarDTO libro)
+{
+    resenaState.RemoveLibro(libro);
+}
+
+private void OpenDialog()
+{
+    foreach (var item in resena.ResenaItems)
+    {
+        //comprobamos que se ha seleccionado una calificación
+        if (item.Calificacion < 1 || item.Calificacion > 5)
+        {
+            OpenDialogOK($"Debes calificar el libro {item.Titulo}.");
+            return;
+        }
+
+        //comprobamos la longitud de la descripcion si se ha introducido
+        if (!string.IsNullOrEmpty(item.Descripcion) &&
+            (item.Descripcion.Length < 20 || item.Descripcion.Length > 100))
+        {
+            OpenDialogOK($"La descripción de {item.Titulo} debe tener entre 20 y 100 caracteres.");
+            return;
+        }
+    }
+
+    DialogIsOpen = true;
+}
+
+private void OpenDialogOK(string message)
+{
+    DialogOKIsOpen = true;
+    DialogOKMessage = message;
+}
+
+private void OnDialogOKClose()
+{
+    DialogOKIsOpen = false;
+}
+private async Task OnDialogClose(bool isOk)
+{
+    OkCancel = isOk;
+    DialogIsOpen = false;
+
+    if (OkCancel)
+    {
+        if (resena.ResenaItems.Count > 0)
+        {
+            try
+            {
+                ResenaForCreateDTO resenaDTO = new ResenaForCreateDTO()
+                {
+                    Nombre = resena.Nombre,
+                    Apellidos = resena.Apellidos,
+                    Direccion = resena.Direccion,
+                    Telefono = resena.Telefono,
+                    TituloResena = resena.TituloResena,
+
+                    ResenaItems = resena.ResenaItems.Select(ri => new ResenaItemDTO()
+                    {
+                        Titulo = ri.Titulo,
+                        Editorial = ri.Editorial,
+                        TipoLibro = ri.TipoLibro,
+                        Calificacion = ri.Calificacion,
+                        Descripcion = ri.Descripcion
+                    }).ToList()
+                };
+
+                var resenaCreada = await apiservice.CreateResenaAsync(resenaDTO);
+
+                resenaState.ResenaProcessed();
+
+                Navigation.NavigateTo($"/resenas/detailresena?ResenaID={resenaCreada.Id}");
+            }
+           catch (ApiException<ValidationProblemDetails> apiexceptionvalidation)
+            {
+                string message = "Error al publicar la reseña. Inténtalo de nuevo.";
+
+                if (apiexceptionvalidation.Result.Errors != null)
+                {
+                    message = "";
+
+                    foreach (var errors in apiexceptionvalidation.Result.Errors.Values)
+                    {
+                        message = string.Join(" (*) ", message, string.Join(" (*) ", errors));
+                    }
+                }
+
+                OpenDialogOK(message);
+            }
+            catch (ApiException apiexception)
+            {
+                string message = "Error al publicar la reseña. Inténtalo de nuevo.";
+
+                OpenDialogOK(message);
+            }
+        }
+    }
+}
+
+protected override void OnInitialized()
+{
+    // comprobamos que se ha seleccionado al menos un libro
+    if (resena.ResenaItems.Count == 0)
+    {
+        Navigation.NavigateTo("/resenas/listlibrospararesenar");
+    }
+}
+}
