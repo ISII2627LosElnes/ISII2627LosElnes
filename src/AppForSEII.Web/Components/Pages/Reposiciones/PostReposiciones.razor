@@ -202,7 +202,7 @@
 
             var creada = await apiservice.CreateReposicionAsync(reposicionDTO);
             reposicionState.ClearReposicionCart();
-            OpenDialogOK("¡Reposición completada!", $"Se ha registrado la reposición por un total de {creada.PrecioTotal:0.00} €.");
+            navigation.NavigateTo($"/reposiciones/detailreposicion?ReposicionID={creada.Id}");
         }
         catch (ApiException<ValidationProblemDetails> apiValidationEx)
         {
@@ -233,5 +233,13 @@
     private void OnDialogOKClose(bool isOk)
     {
         DialogOKIsOpen = false;
+    }
+
+    protected override void OnInitialized()
+    {
+        if (!reposicion.ReposicionItems.Any())
+        {
+            navigation.NavigateTo("/reposiciones/selectreposiciones");
+        }
     }
 }
