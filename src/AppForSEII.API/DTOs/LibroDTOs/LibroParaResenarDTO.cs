@@ -15,7 +15,19 @@ public class LibroParaResenarDTO
         CalificacionMedia = calificacionMedia;
         FechaLanzamiento = fechaLanzamiento;
     }
+
+    public LibroParaResenarDTO(int id, string titulo, string tipoLibro,
+    string genero, string editorial, string autor,
+    decimal calificacionMedia, DateTime fechaLanzamiento,
+    decimal precioCompra)
+    : this(id, titulo, tipoLibro, genero, editorial, autor,
+           calificacionMedia, fechaLanzamiento)
+{
+    PrecioCompra = precioCompra;
+}
     public int Id { get; set; }
+
+    public decimal PrecioCompra { get; set; }
 
     public string Titulo { get; set; }
 
