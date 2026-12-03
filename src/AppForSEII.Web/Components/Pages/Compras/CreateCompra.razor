@@ -141,6 +141,42 @@
             </div>
         </div>
 
+        @* Dependiendo del método de pago elegido por el cliente mostramos el campo correspondiente.
+           Estos campos son únicamente visuales y no se envían a la API. *@
+
+        @if (compra.MetodoPagoId != 0)
+        {
+            <div class="row g-2" @key="compra.MetodoPagoId">
+                <div class="col-md">
+                    @if (compra.MetodoPagoId == 4)
+                    {
+                        <div class="form-floating mb-3">
+                            <input type="text" class="form-control" id="NumeroTarjeta" placeholder="Número de tarjeta de prueba" maxlength="19" inputmode="numeric" autocomplete="off" />
+                            <label for="NumeroTarjeta">Número de tarjeta</label>
+                        </div>
+                    }
+                    else if (compra.MetodoPagoId == 1)
+                    {
+                        <div class="form-floating mb-3">
+                            <input type="email" class="form-control" id="CorreoGooglePay" placeholder="Correo electrónico" autocomplete="off" />
+                            <label for="CorreoGooglePay">Correo electrónico</label>
+                        </div>
+                    }
+                    else if (compra.MetodoPagoId == 2)
+                    {
+                        <div class="form-floating mb-3">
+                            <input type="tel" class="form-control" id="TelefonoPayPal" placeholder="Número de teléfono" autocomplete="off" />
+                            <label for="TelefonoPayPal">Número de teléfono de PayPal</label>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <p class="form-text text-muted">
+                Campo de demostración. Introduzca únicamente datos ficticios.
+            </p>
+        }
+
         @* No permitimos realizar la compra si no hay libros seleccionados, no se ha cargado el perfil o ya se está procesando *@
 
         <button class="btn btn-primary" type="submit" id="Submit" disabled="@(!compra.LibrosSeleccionados.Any() || procesandoCompra || !perfilCargado)">
