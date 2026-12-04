@@ -63,6 +63,7 @@ public class CreateCompra_test : AppForSEII4SqliteUT
     {
         // Caso 1: librosSeleccionados nulo
         var librosNull = new CompraForCreateDTO ("Bruce", "Wayne", "Calle Batcueva, 1", "611222333", 1, "GOTHAM20", null);
+        librosNull.LibrosSeleccionados = null!;
 
         // Caso 2: librosSeleccionados.count = 0
         var librosCero = new CompraForCreateDTO ("Bruce", "Wayne", "Calle Batcueva, 1", "611222333", 1, "GOTHAM20", new List<CompraItemForCreateDTO>());
@@ -118,7 +119,7 @@ public class CreateCompra_test : AppForSEII4SqliteUT
         // comprueba que el contenido del badrequest es el mensaje de error
         var errorReal = Assert.IsType<string>(badRequestResult.Value);
         // comprueba que el mensaje obtenido coincide con el error esperado
-        Assert.StartsWith(errorEsperado, errorReal);
+        Assert.Equal(errorEsperado, errorReal);
     }
 
     [Fact]
