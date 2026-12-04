@@ -66,6 +66,46 @@
             </button>
         </div>
     </div>
+    @* Cajas dinámicas según el método de pago seleccionado (solo interfaz) *@
+    @if (reposicion.MetodoPago == 1)
+    {
+        <div class="row g-2 mb-3">
+            <div class="col-md-8">
+                <div class="form-floating">
+                    <input type="text" class="form-control" id="NumeroTarjeta" placeholder="Número de tarjeta" @bind="numeroTarjeta" />
+                    <label for="NumeroTarjeta">Número de tarjeta Visa</label>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="form-floating">
+                    <input type="month" class="form-control" id="FechaCaducidad" @bind="fechaCaducidad" />
+                    <label for="FechaCaducidad">Fecha de caducidad</label>
+                </div>
+            </div>
+        </div>
+    }
+    else if (reposicion.MetodoPago == 2)
+    {
+        <div class="row g-2 mb-3">
+            <div class="col-md">
+                <div class="form-floating">
+                    <input type="email" class="form-control" id="EmailGooglePay" placeholder="Email de GooglePay" @bind="emailGooglePay" />
+                    <label for="EmailGooglePay">Correo electrónico de GooglePay</label>
+                </div>
+            </div>
+        </div>
+    }
+    else if (reposicion.MetodoPago == 3)
+    {
+        <div class="row g-2 mb-3">
+            <div class="col-md">
+                <div class="form-floating">
+                    <input type="tel" class="form-control" id="TelefonoPayPal" placeholder="Teléfono de PayPal" @bind="telefonoPayPal" />
+                    <label for="TelefonoPayPal">Teléfono asociado a PayPal</label>
+                </div>
+            </div>
+        </div>
+    }
 </EditForm>
 
 @* 2. RESUMEN Y TABLA DE LIBROS SELECCIONADOS *@
@@ -149,6 +189,11 @@
     private bool DialogOKIsOpen;
     private string DialogOKCaption = "¡Error!";
     private string DialogOKMessage = "";
+    // Variables locales solo para mostrar las cajas en pantalla (no se envían a la API)
+    private string numeroTarjeta = "";
+    private DateTime? fechaCaducidad;
+    private string emailGooglePay = "";
+    private string telefonoPayPal = "";
 
     private void OpenDialog()
     {
