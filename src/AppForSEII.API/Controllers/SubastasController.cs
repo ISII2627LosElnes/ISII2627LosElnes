@@ -170,15 +170,12 @@ public class SubastasController : ControllerBase
             }
 
             //devolver ok + details
-            var subastaDetail = new SubastaDetailDTO(subastaForCreate.Nombre,
+            var subastaDetail = new SubastaDetailDTO(subasta.Id, subastaForCreate.Nombre,
                 subastaForCreate.Apellidos, subastaForCreate.Telefono,
                 subasta.FechaSubasta, subasta.PrecioSubasta,
                 subastaForCreate.SubastaItems);
 
             return CreatedAtAction("GetDetailsForSubastas", new { id = subasta.Id }, subastaDetail);
         }
-
-        /*caso de prueba para POST en swagger
-        */
     
 }

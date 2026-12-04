@@ -549,10 +549,15 @@ public static void SeedCompras(ApplicationDbContext dbContext)
     var ismael = dbContext.Users.FirstOrDefault(u => u.Email == "ismael@test.com");
     var gabriel = dbContext.Users.FirstOrDefault(u => u.Email == "gabriel@test.com");
 
-    var visaSamuel = new Visa(0, "1234567890123456", new DateTime(2028, 12, 31));
-    var paypalManuel = new PayPal(0, "659286702");
-    var googlePayIsmael = new GooglePay(0, "ismael@test.com");
-    var visaGabriel = new Visa(0, "9876543210987654", new DateTime(2027, 10, 31));  
+    var visas = dbContext.MetodoPagos.OfType<Visa>().OrderBy(v => v.Id).ToList();
+    var visaSamuel = visas.ElementAtOrDefault(0)
+    ?? new Visa(0, "1234567890123456", new DateTime(2028, 12, 31));
+    var visaGabriel = visas.ElementAtOrDefault(1)
+    ?? new Visa(0, "9876543210987654", new DateTime(2027, 10, 31));
+    var paypalManuel = dbContext.MetodoPagos.OfType<PayPal>().OrderBy(p => p.Id).FirstOrDefault()
+    ?? new PayPal(0, "600000002");
+    var googlePayIsmael = dbContext.MetodoPagos.OfType<GooglePay>().OrderBy(g => g.Id).FirstOrDefault()
+    ?? new GooglePay(0, "ismael@test.com");  
 
     if (samuel == null || manuel == null || ismael == null || gabriel == null)
     {
@@ -693,10 +698,15 @@ public static void SeedSubastas(ApplicationDbContext dbContext)
         return;
     }
 
-    var visaSamuel = new Visa(0, "1234567890123456", new DateTime(2028, 12, 31));
-    var paypalManuel = new PayPal(0, "659286702");
-    var googlePayIsmael = new GooglePay(0, "ismael@test.com");
-    var visaGabriel = new Visa(0, "9876543210987654", new DateTime(2027, 10, 31));
+    var visas = dbContext.MetodoPagos.OfType<Visa>().OrderBy(v => v.Id).ToList();
+    var visaSamuel = visas.ElementAtOrDefault(0)
+    ?? new Visa(0, "1234567890123456", new DateTime(2028, 12, 31));
+    var visaGabriel = visas.ElementAtOrDefault(1)
+    ?? new Visa(0, "9876543210987654", new DateTime(2027, 10, 31));
+    var paypalManuel = dbContext.MetodoPagos.OfType<PayPal>().OrderBy(p => p.Id).FirstOrDefault()
+    ?? new PayPal(0, "600000002");
+    var googlePayIsmael = dbContext.MetodoPagos.OfType<GooglePay>().OrderBy(g => g.Id).FirstOrDefault()
+    ?? new GooglePay(0, "ismael@test.com");  
 
 
     //AL PONER ID=0, EL SISTEMA ENTIENDE QUE ES UN OBJETO NUEVO, Y ASIGNA DINÁMICAMENTE EL ID
@@ -707,14 +717,14 @@ public static void SeedSubastas(ApplicationDbContext dbContext)
         dbContext.Subastas.Add(new Subasta (
             0,
             20.80m,
-            new DateTime(2026, 10, 30),
+            new DateTime(2026, 10, 28),
             visaSamuel,
             samuel
         ));
     }
 
     // Subasta 2: Precio 51.2, (2x Patria a 15.60 + 1x Los detectives salvajes a 20.00)
-    if (!dbContext.Subastas.Any(s => s.FechaSubasta == new DateTime(2026, 10, 30) && s.Usuario.Email == gabriel.Email))
+    if (!dbContext.Subastas.Any(s => s.FechaSubasta == new DateTime(2026, 11,13) && s.Usuario.Email == gabriel.Email))
     {
         dbContext.Subastas.Add(new Subasta (
             0,
@@ -731,7 +741,7 @@ public static void SeedSubastas(ApplicationDbContext dbContext)
         dbContext.Subastas.Add(new Subasta (
             0,
             13.00m,
-            new DateTime(2026, 10, 27),
+            new DateTime(2026, 11, 15),
             paypalManuel,
             manuel
         ));
@@ -743,7 +753,7 @@ public static void SeedSubastas(ApplicationDbContext dbContext)
         dbContext.Subastas.Add(new Subasta (
             0,
             60.60m,
-            new DateTime(2026, 12, 03),
+            new DateTime(2026, 12, 20),
             googlePayIsmael,
             ismael
         ));

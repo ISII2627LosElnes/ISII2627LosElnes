@@ -4,34 +4,54 @@ namespace AppForSEII.Web
 {
     public class SubastaStateContainer
     {
-        // Instancia de la lista de libros seleccionados que se compartirá entre páginas
-        public List<LibroParaSubastarDTO> librosSubasta { get; private set; } = new();
+        public SubastaForCreateDTO Subasta { get; private set; } = new SubastaForCreateDTO()
+        {
+            SubastaItems = new List<SubastaItemDTO>()
+        };
 
-        // Comprueba si un libro ya está añadido al carrito de pujas
+        public List<LibroParaSubastarDTO> librosSubasta { get; private set; } = new List<LibroParaSubastarDTO>();
+
         public bool EstaLibroSeleccionado(LibroParaSubastarDTO libro)
         {
-            return librosSubasta.Any(si => si.Titulo == libro.Titulo);
+            return librosSubasta.Any(l => l.Titulo == libro.Titulo);
         }
 
-        // Añade un libro a la lista de pujas evitando duplicados (Paso 3)
         public void AnadirLibroSubasta(LibroParaSubastarDTO libro)
         {
-            if (!EstaLibroSeleccionado(libro))
+            Subasta.SubastaItems ??= new List<SubastaItemDTO>();
+
+            if (!librosSubasta.Any(l => l.Titulo == libro.Titulo))
             {
                 librosSubasta.Add(libro);
             }
+
+            if (!Subasta.SubastaItems.Any(si => si.Titulo == libro.Titulo))
+            {
+                Subasta.SubastaItems.Add(new SubastaItemDTO
+                {
+                    Titulo = libro.Titulo,
+                    Autor = libro.Autor,
+                    Descripcion = "",
+                    PrecioPuja = 0
+                });
+            }
         }
 
-        // Elimina un libro de la lista de pujas (Flujo Alternativo 3)
         public void EliminarLibro(LibroParaSubastarDTO libro)
         {
-            librosSubasta.Remove(libro);
+            librosSubasta.RemoveAll(l => l.Titulo == libro.Titulo);
+
+            var item = Subasta.SubastaItems?.FirstOrDefault(si => si.Titulo == libro.Titulo);
+            if (item != null)
+            {
+                Subasta.SubastaItems.Remove(item);
+            }
         }
 
-        // Vacía la lista tras confirmar la subasta
         public void VaciarCarritoSubasta()
         {
             librosSubasta.Clear();
+            Subasta.SubastaItems?.Clear();
         }
     }
 }
