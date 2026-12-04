@@ -12,6 +12,18 @@ public class SubastaDetailDTO
         SubastaItems = subastas;
     }
 
+    public SubastaDetailDTO(int id, string nombre, string apellidos, string telefono, DateTime fechaSubasta, decimal precioSubasta,IList<SubastaItemDTO> subastas)
+    {
+        Nombre = nombre;
+        Apellidos = apellidos;
+        Telefono = telefono;
+        FechaSubasta = fechaSubasta;
+        PrecioSubasta = precioSubasta;
+        SubastaItems = subastas;
+        Id = id;
+    }
+
+    public int Id { get; set; }
     public string Nombre { get; set; }
     public string Apellidos { get; set; }
     public string Telefono { get; set; }
