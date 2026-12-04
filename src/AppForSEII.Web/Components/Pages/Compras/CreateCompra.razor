@@ -141,35 +141,57 @@
             </div>
         </div>
 
-        @* Dependiendo del método de pago elegido por el cliente mostramos el campo correspondiente.
-           Estos campos son únicamente visuales y no se envían a la API. *@
+        @* Dependiendo del método de pago elegido mostramos los campos correspondientes.
+           Estos datos son únicamente visuales y no se envían a la API. *@
 
         @if (compra.MetodoPagoId != 0)
         {
             <div class="row g-2" @key="compra.MetodoPagoId">
-                <div class="col-md">
-                    @if (compra.MetodoPagoId == 4)
-                    {
+
+                @* Si el cliente selecciona Visa mostramos el número de tarjeta y su fecha de caducidad *@
+
+                @if (compra.MetodoPagoId == 4)
+                {
+                    <div class="col-md">
                         <div class="form-floating mb-3">
-                            <input type="text" class="form-control" id="NumeroTarjeta" placeholder="Número de tarjeta de prueba" maxlength="19" inputmode="numeric" autocomplete="off" />
+                            <input type="text" class="form-control" id="NumeroTarjeta" placeholder=" " maxlength="19" inputmode="numeric" autocomplete="off" />
                             <label for="NumeroTarjeta">Número de tarjeta</label>
                         </div>
-                    }
-                    else if (compra.MetodoPagoId == 1)
-                    {
+                    </div>
+
+                    <div class="col-md">
                         <div class="form-floating mb-3">
-                            <input type="email" class="form-control" id="CorreoGooglePay" placeholder="Correo electrónico" autocomplete="off" />
+                            <input type="text" class="form-control" id="FechaCaducidad" placeholder=" " maxlength="5" inputmode="numeric" autocomplete="off"
+                                   oninput="let v = this.value.replace(/\D/g, '').slice(0, 4); this.value = v.length > 2 ? v.slice(0, 2) + '/' + v.slice(2) : v;" />
+                            <label for="FechaCaducidad">Fecha de caducidad (MM/AA)</label>
+                        </div>
+                    </div>
+                }
+
+                @* Si selecciona Google Pay mostramos el campo del correo electrónico *@
+
+                @if (compra.MetodoPagoId == 1)
+                {
+                    <div class="col-md">
+                        <div class="form-floating mb-3">
+                            <input type="email" class="form-control" id="CorreoGooglePay" placeholder=" " autocomplete="off" />
                             <label for="CorreoGooglePay">Correo electrónico</label>
                         </div>
-                    }
-                    else if (compra.MetodoPagoId == 2)
-                    {
+                    </div>
+                }
+
+                @* Si selecciona PayPal mostramos el campo del número de teléfono *@
+
+                @if (compra.MetodoPagoId == 2)
+                {
+                    <div class="col-md">
                         <div class="form-floating mb-3">
-                            <input type="tel" class="form-control" id="TelefonoPayPal" placeholder="Número de teléfono" autocomplete="off" />
+                            <input type="tel" class="form-control" id="TelefonoPayPal" placeholder=" " autocomplete="off" />
                             <label for="TelefonoPayPal">Número de teléfono de PayPal</label>
                         </div>
-                    }
-                </div>
+                    </div>
+                }
+
             </div>
 
             <p class="form-text text-muted">
