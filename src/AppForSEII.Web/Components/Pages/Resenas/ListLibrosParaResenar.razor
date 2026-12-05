@@ -24,6 +24,7 @@
 
                 <div class="col-md-4">
                     <input type="text"
+                        id="inputTipoLibro"
                         class="form-control"
                         placeholder="Filtrar por tipo de libro..."
                         @bind="tipoLibro" />
@@ -31,6 +32,7 @@
 
                 <div class="col-md-4">
                     <input type="text"
+                        id="inputGenero"
                         class="form-control"
                         placeholder="Filtrar por género..."
                         @bind="genero" />
@@ -38,6 +40,7 @@
 
                 <div class="col-md-4">
                     <button class="btn btn-primary"
+                            id="buttonSearchLibros"
                             @onclick="BuscarLibros">
                         Buscar
                     </button>
@@ -55,11 +58,11 @@
                         @*si la api devuelve lista vacia se muestra el mensaje*@
                         @if (!libros.Any())
                         {
-                            <p>No se han encontrado libros.</p>
+                            <p id="NoLibrosFound">No se han encontrado libros.</p>
                         }
                         else
                         {
-                            <table class="table table-striped table-hover">
+                            <table id="TableOfLibros" class="table table-striped table-hover">
                                 <thead>
                                     <tr>
                                         <th>Título</th>
@@ -67,8 +70,8 @@
                                         <th>Género</th>
                                         <th>Editorial</th>
                                         <th>Autor</th>
-                                        <th>Calificación</th>
                                         <th>Fecha</th>
+                                        <th>Calificación</th>
                                         <th>Acción</th>
                                     </tr>
                                 </thead>
@@ -76,14 +79,14 @@
                                 <tbody>
                                     @foreach (var libro in libros)
                                     {
-                                        <tr>
+                                        <tr id="@($"LibroData_{libro.Titulo}")">
                                             <td>@libro.Titulo</td>
                                             <td>@libro.TipoLibro</td>
                                             <td>@libro.Genero</td>
                                             <td>@libro.Editorial</td>
                                             <td>@libro.Autor</td>
-                                            <td>@libro.CalificacionMedia</td>
                                             <td>@libro.FechaLanzamiento.ToString("dd/MM/yyyy")</td>
+                                            <td>@libro.CalificacionMedia</td>
                                             <td>
                                             @if (resenaState.LibrosSeleccionados.Any(l => l.Id == libro.Id))
                                             {
@@ -93,7 +96,9 @@
                                             }
                                             else
                                             {
+                                                @*id dinamico para las pruebas: AddLibro_<TITULO del libro en la bbdd>*@
                                                 <button class="btn btn-primary"
+                                                        id="@($"AddLibro_{libro.Titulo}")"
                                                         @onclick="() => AddLibro(libro)">
                                                     Añadir
                                                 </button>
@@ -126,9 +131,12 @@
                     @foreach (var libro in resenaState.LibrosSeleccionados)
                     {
                         <div class="border-bottom py-3 d-flex justify-content-between align-items-center">
-                            <strong>@libro.Titulo</strong>
+                            <strong id="@($"LibroSelected_{libro.Titulo}")">
+                                 @libro.Titulo
+                            </strong>
 
                             <button class="btn btn-outline-danger"
+                                id="@($"RemoveLibro_{libro.Titulo}")"
                                 @onclick="() => RemoveLibro(libro)">
                             Eliminar
                         </button>
@@ -136,7 +144,8 @@
                     }
                 }
 
-                <button class="btn btn-primary w-100 mt-3"
+                <button id="HacerResena"
+                        class="btn btn-primary w-100 mt-3"
                         disabled="@(resenaState.LibrosSeleccionados.Count == 0)"
                         @onclick="HacerResena">
                     Hacer reseña
