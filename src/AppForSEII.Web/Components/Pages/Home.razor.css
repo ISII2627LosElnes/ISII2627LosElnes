@@ -1,0 +1,97 @@
+.home-container {
+    background: radial-gradient(
+        ellipse at center,
+        #201035 0%,
+        #0d0a12 65%,
+        #000000 100%
+    );
+
+    color: white;
+    min-height: 80vh;
+    padding: 45px 25px;
+    border-radius: 20px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+
+    animation: aparecer 0.8s ease-out;
+}
+
+.home-label {
+    color: #a78bfa;
+    font-size: 13px;
+    font-weight: bold;
+    letter-spacing: 3px;
+    margin-bottom: 15px;
+}
+
+.home-container h1 {
+    font-size: clamp(26px, 4vw, 42px);
+    font-weight: 800;
+    margin-bottom: 12px;
+}
+
+.home-subtitle {
+    color: #bcb5cc;
+    font-size: 17px;
+}
+
+.team-logo {
+    width: 100%;
+    max-width: 470px;
+    height: auto;
+    margin: 20px 0;
+    border-radius: 15px;
+    transition: transform 0.3s ease;
+}
+
+.team-logo:hover {
+    transform: scale(1.035);
+}
+
+.home-divider {
+    width: 70%;
+    max-width: 450px;
+    height: 2px;
+    background: linear-gradient(
+        90deg, transparent, #9333ea, transparent
+    );
+    margin: 20px 0;
+}
+
+.home-footer h3 {
+    color: #a78bfa;
+    font-size: 19px;
+    font-weight: 600;
+}
+
+.home-footer p {
+    color: #aaa3b8;
+    font-size: 14px;
+    margin: 5px 0;
+}
+
+@keyframes aparecer {
+    from {
+        opacity: 0;
+        transform: translateY(15px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .home-container {
+        animation: none;
+    }
+
+    .team-logo {
+        transition: none;
+    }
+}
