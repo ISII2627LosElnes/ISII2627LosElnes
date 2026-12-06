@@ -212,8 +212,52 @@ namespace AppForSEII.UIT.CUResenarLibros_UIT
             InitialStepsForResenarLibros_UIT();
             // Assert
             Assert.True(listlibros.CheckHacerResenaDisabled());
+        }  
+
+        //CDP09: visualizar detalle de la reseña
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU4_FB_VisualizarDetallesResena()
+        {
+            // Arrange
+            //Instanciamos el Page Object de Details
+            var detailResena = new DetailResena_PO(_driver, _output);
+
+            // Identificador de la reseña que vamos a comprobar
+            int resenaId = 5;
+
+            // Datos esperados del cliente y de la reseña
+            string nombre = "Manuel";
+            string apellidos = "González";
+            string telefono = "600000002";
+            string fechaResena = "14/10/2026";
+
+            // Lista de libros reseñados esperados
+            var expectedResenaItems = new List<string[]>
+            {
+                new string[] { libroTitulo1, libroEditorial1, libroTipo1,"3" },
+                new string[] { libroTitulo2, libroEditorial2, libroTipo2, "4", "Una historia interesante que mantiene la intriga." },
+                new string[] { libroTitulo4, libroEditorial4, libroTipo4, "5", "Una lectura muy entretenida con grandes personajes." }
+            };
+
+            // Act
+            Precondition_perform_login();
+            listlibros.WaitForBeingVisible(By.Id("CreateResena"));
+            //esperar a que se complete la autenticación
+            Thread.Sleep(2000);
+            //acceder directamente al detalle de la reseña
+            _driver.Navigate().GoToUrl(
+                 _URI + $"resenas/detailresena?ResenaID={resenaId}");
+            //esperar a que termine de renderizarse la vista
+            Thread.Sleep(2000);
+
+            // Assert
+            Assert.True(detailResena.CheckResenaDetail(nombre,apellidos,telefono,fechaResena), "Los datos generales de la reseña no coinciden");
+            Assert.True(detailResena.CheckListOfResenaItems(expectedResenaItems),"Los libros reseñados no coinciden");
+            Assert.True(detailResena.CheckDescripcionVacia(libroTitulo1), "La descripción del libro debería estar vacía");
         }
 
+       
     }
 
     
