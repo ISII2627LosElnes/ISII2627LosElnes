@@ -40,7 +40,7 @@ namespace AppForSEII.UIT.CUResenarLibros_UIT
             //pulsamos el botón Buscar
             _searchLibrosButton().Click();
 
-            Thread.Sleep(2000); //esperar 2 segundos para que se carguen los resultados de la búsqueda
+            Thread.Sleep(4000); //esperar 2 segundos para que se carguen los resultados de la búsqueda
         }
 
         //Método para comprobar la tabla de libros

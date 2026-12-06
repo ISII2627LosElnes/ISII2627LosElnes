@@ -45,9 +45,9 @@
             <tr>
                 <th>Tipo de libro</th>
                 <th>Título</th>
-                <th>Calificación media</th>
                 <th>Editorial</th>
                 <th>Precio</th>
+                <th>Calificación media</th>
                 <th>Calificación</th>
                 <th>Descripción</th>
                 <th>Acción</th>
@@ -61,9 +61,9 @@
                 <tr id="LibroData_@libro.Id">
                     <td>@libro.TipoLibro</td>
                     <td>@libro.Titulo</td>
-                    <td>@libro.CalificacionMedia</td>
                     <td>@libro.Editorial</td>
                     <td>@libro.PrecioCompra.ToString("F2") €</td>@*F2 PARA DOS DECIMALES*@
+                    <td id="CalificacionMedia_@libro.Titulo">@libro.CalificacionMedia</td>
                     @*campos editables*@
                     <td>
                         <InputSelect @bind-Value="item.Calificacion"
