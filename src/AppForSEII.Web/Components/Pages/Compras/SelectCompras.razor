@@ -1,5 +1,4 @@
 
-
 @* 1. DIRECTIVAS *@
 @page "/compras/selectcompras"
 @using AppForSEII.Web
@@ -10,11 +9,8 @@
 @inject CompraStateContainer compraState
 @inject NavigationManager navigation
 
-
-
-@* Descomenta estas dos líneas cuando quieras exigir inicio de sesión como Cliente *@
-@* @using Microsoft.AspNetCore.Authorization *@
-@* @attribute [Authorize(Roles = "Cliente")] *@
+@* Restricción pendiente si queremos exigir el rol específico de cliente *@
+@* @attribute [Authorize(Roles = "Customer")] *@
 
 <PageTitle>Comprar Libros</PageTitle>
 
@@ -69,7 +65,8 @@
             {
                 @if (string.IsNullOrEmpty(errorMessage))
                 {
-                    <p>No hay libros disponibles para comprar con esos filtros.</p>
+                    @* Identificador para comprobar el mensaje desde Selenium *@
+                    <p id="NoLibrosDisponibles">No hay libros disponibles para comprar con esos filtros.</p>
                 }
             }
             else
@@ -111,16 +108,17 @@
             }
         </div>
 
-        @* Carrito de compra *@
+        @* Carrito de compra. Añadimos un ID para comprobar su contenido desde Selenium *@
         <div class="col-md-4">
-            <div class="card">
+            <div class="card" id="CarritoCompra">
                 <div class="card-body">
 
                     <h5 class="card-title">Carrito de compra</h5>
 
                     @if (!compraState.LibrosCarrito.Any())
                     {
-                        <p class="text-muted">No hay libros seleccionados.</p>
+                        @* Identificador para comprobar que todavía no hay libros seleccionados *@
+                        <p class="text-muted" id="CarritoVacio">No hay libros seleccionados.</p>
                     }
                     else
                     {
@@ -149,9 +147,10 @@
 
                     <hr />
 
-                    @* Precio total del carrito *@
+                    @* Precio total del carrito.
+                       Utilizamos un span con ID para comprobar únicamente el importe desde Selenium *@
                     <h5>
-                        Precio total: @compraState.PrecioTotal.ToString("N2") €
+                        Precio total: <span id="PrecioTotalCarrito">@compraState.PrecioTotal.ToString("N2") €</span>
                     </h5>
 
                     @* Botón para continuar con la compra *@
