@@ -13,11 +13,11 @@
 
     @if (cargando)
     {
-        <p>Cargando los detalles de la compra...</p>
+        <p id= "CargandoCompra">Cargando los detalles de la compra...</p>
     }
     else if (compra == null)
     {
-        <div class="alert alert-danger">
+        <div class="alert alert-danger" id="ErrorDetalleCompra">
             @error
         </div>
     }
