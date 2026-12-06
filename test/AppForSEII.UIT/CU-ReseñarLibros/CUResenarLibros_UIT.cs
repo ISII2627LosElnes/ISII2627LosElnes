@@ -22,6 +22,8 @@ namespace AppForSEII.UIT.CUResenarLibros_UIT
         private const string libroEditorial1 = "Planeta";
         private const string libroAutor1 = "Carlos Ruiz Zafón";
         private const string libroFecha1 = "01/04/2001";
+        private const string libroPrecio1 = "20,50 €";
+        private const int libroId1 = 1;
 
         // Datos del segundo libro
         private const string libroTitulo2 = "El juego del ángel";
@@ -30,6 +32,8 @@ namespace AppForSEII.UIT.CUResenarLibros_UIT
         private const string libroEditorial2 = "Planeta";
         private const string libroAutor2 = "Carlos Ruiz Zafón";
         private const string libroFecha2 = "17/04/2008";
+        private const string libroPrecio2 = "22,00 €";
+        private const int libroId2 = 2;
 
         // Datos del tercer libro
         private const string libroTitulo3 = "Los detectives salvajes";
@@ -88,8 +92,8 @@ namespace AppForSEII.UIT.CUResenarLibros_UIT
         //primeros pasos: se comprueba la precondicion, se espera a que salga el apartado de crear reseña y se pulsa
          private void InitialStepsForResenarLibros_UIT() {
             Precondition_perform_login();
-            listlibros.WaitForBeingVisible(By.Id("CreateResena"));
-            Thread.Sleep(2000); //esperar 2 segundos para que se cargue la página
+             Thread.Sleep(2000); //esperar 2 segundos para que se cargue la página
+            listlibros.WaitForBeingVisible(By.Id("CreateResena"));          
             _driver.FindElement(By.Id("CreateResena")).Click();
         }
 
@@ -257,8 +261,268 @@ namespace AppForSEII.UIT.CUResenarLibros_UIT
             Assert.True(detailResena.CheckDescripcionVacia(libroTitulo1), "La descripción del libro debería estar vacía");
         }
 
-       
-    }
+        //CPD10: comprobar que salen los libros seleccionados en el post
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU4_FB_VisualizarLibrosSeleccionados()
+        {
+            // Arrange
+            var createResena = new CreateResena_PO(_driver, _output);
+            var librosSeleccionados = new List<string>
+            {
+                libroTitulo1,
+                libroTitulo2
+            };
 
+            var expectedResenaItems = new List<string[]>
+            {
+                new string[] { libroTipo1, libroTitulo1, libroEditorial1, libroPrecio1 },
+                new string[] { libroTipo2, libroTitulo2, libroEditorial2, libroPrecio2 }
+            };
+
+            // Act
+            InitialStepsForResenarLibros_UIT();
+            listlibros.SelectLibros(librosSeleccionados);//viene del po del select
+            listlibros.HacerResena(); //viene del PO del select
+            createResena.WaitForBeingVisible(By.Id("TableOfResenaItems"));
+
+            // Assert
+            Assert.True(createResena.CheckListOfResenaItems(expectedResenaItems), "Los libros mostrados no coinciden con los seleccionados");
+            // Comprobamos que las calificaciones medias son válidas
+            foreach (string titulo in librosSeleccionados)
+            {
+                Assert.True(createResena.CheckCalificacionMedia(titulo), $"La calificación media de {titulo} no es válida");
+            }
+        }
+
+        //CDP11 y CDP12: publicar una reseña y visualizar sus detalles
+        [Theory]
+        [InlineData("CDP11", "5", "Una historia entretenida y bien escrita")]
+        [InlineData("CDP12", "4", "Una historia muy entretenida y bien escrita.")]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU4_FB_PublicarResena(string idCaso, string calificacion, string descripcion)
+        {
+            // Arrange
+            var createResena = new CreateResena_PO(_driver, _output);
+            var detailResena = new DetailResena_PO(_driver, _output); //porque tenemos que comprobar que se ha creado bien la reseña y tambien reutilizamos el metodo de comprobar descripcion vacia
+
+            string nombre = "Manuel";
+            string apellidos = "González";
+            string direccion = "Calle Talavera de la Reina, Toledo";
+            string telefono = "600000002";
+            string tituloResena = "Resena: Buen libro";
+            string fechaResena = DateTime.Today.ToString("dd/MM/yyyy");
+
+            // Lista de libros que vamos a seleccionar
+            var librosSeleccionados = new List<string> { libroTitulo1 };
+
+            // Datos esperados en la vista Details
+            var expectedResenaItems = new List<string[]>
+            {
+                new string[] { libroTitulo1, libroEditorial1, libroTipo1, calificacion, descripcion }
+            };
+
+            // Si estamos en CDP12, añadimos el segundo libro
+            if (idCaso == "CDP12")
+            {
+                librosSeleccionados.Add(libroTitulo2);
+                expectedResenaItems.Add(new string[]{ libroTitulo2, libroEditorial2, libroTipo2, "5"});
+            }
+
+            // Act
+            InitialStepsForResenarLibros_UIT();
+            //primero pasamos por el select y le damos al boton de hacer reseña
+            listlibros.SelectLibros(librosSeleccionados);
+            listlibros.HacerResena();
+
+            // Rellenamos los datos generales
+            createResena.FillInResenaInfo(nombre, apellidos,direccion, telefono, tituloResena);
+            // Rellenamos la información del primer libro para ambos casos
+            createResena.FillInResenaItem(libroId1, calificacion, descripcion);
+            // En CDP12, rellenamos también el segundo libro
+            if (idCaso == "CDP12")
+            {
+                createResena.FillInResenaItem(libroId2, "5", "");
+            }
+
+            createResena.PressPublicarResena();
+            createResena.PressOkModalDialog();
+
+            // Esperamos a que termine el POST y se cargue Details
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
+            wait.Until(d => d.Url.Contains("/resenas/detailresena"));
+
+            detailResena.WaitForBeingVisible(By.Id("FechaResena"));
+            Thread.Sleep(2000);
+            // Assert
+            Assert.True(detailResena.CheckResenaDetail(nombre, apellidos, telefono, fechaResena),"Los datos generales de la reseña no coinciden");
+            Assert.True(detailResena.CheckListOfResenaItems(expectedResenaItems),"Los libros reseñados no coinciden");
+
+            // En CDP12 comprobamos que la segunda descripción está vacía
+            if (idCaso == "CDP12")
+            {
+                Assert.True(detailResena.CheckDescripcionVacia(libroTitulo2),"La descripción del segundo libro debería estar vacía");
+            }
+        }
+
+        // CDP13: eliminar un libro desde Create
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU4_FA2_EliminarLibroSeleccionado()
+        {
+            // Arrange
+            var createResena = new CreateResena_PO(_driver, _output);
+            var librosSeleccionados = new List<string>
+            {
+                libroTitulo1,
+                libroTitulo2
+            };
+
+            //Esperamos que únicamente permanezca el primer libro
+            var expectedResenaItems = new List<string[]>
+            {
+                new string[] { libroTipo1, libroTitulo1, libroEditorial1, libroPrecio1 }
+            };
+
+            // Act
+            InitialStepsForResenarLibros_UIT();
+            listlibros.SelectLibros(librosSeleccionados);
+            listlibros.HacerResena();
+
+            // Eliminamos El juego del ángel
+            createResena.RemoveLibro(libroId2);
+
+            // Assert
+            Assert.True(createResena.CheckListOfResenaItems(expectedResenaItems),"Los libros mostrados no coinciden tras eliminar el segundo libro");
+            Assert.True(createResena.CheckCalificacionMedia(libroTitulo1),"La calificación media del libro no es válida");
+        } 
+
+        // CDP14-CDP20: validar los datos generales de la reseña
+        [Theory]
+        [InlineData("CDP14", "", "González", "Calle Talavera de la Reina, Toledo", "600000002", "Resena: Buen libro", "El nombre es obligatorio.")]
+        [InlineData("CDP15", "Manuel", "", "Calle Talavera de la Reina, Toledo", "600000002", "Resena: Buen libro", "Los apellidos son obligatorios.")]
+        [InlineData("CDP16", "Manuel", "González", "", "600000002", "Resena: Buen libro", "La dirección es obligatoria.")]
+        [InlineData("CDP17", "Manuel", "González", "Calle Talavera de la Reina, Toledo", "", "Resena: Buen libro", "El teléfono es obligatorio.")]
+        [InlineData("CDP18", "Manuel", "González", "Calle Talavera de la Reina, Toledo", "600000002", "", "El título de la reseña es obligatorio.")]
+        [InlineData("CDP19", "Manuel", "González", "Calle Talavera de la Reina, Toledo", "600000002", "Resena: A", "El título debe tener entre 10 y 20 caracteres.")]
+        [InlineData("CDP20", "Manuel", "González", "Calle Talavera de la Reina, Toledo", "600000002", "Lectura recomendada", "¡Error! El titulo de la resena debe empezar por Resena:")]
+        public void CU4_FA3_ValidarDatosGenerales(string idCaso, string nombre, string apellidos, string direccion, string telefono, string tituloResena, string expectedError)
+        {
+            // Arrange
+            var createResena = new CreateResena_PO(_driver, _output);
+
+            var librosSeleccionados = new List<string> { libroTitulo1 };
+
+            // Act
+            InitialStepsForResenarLibros_UIT();
+            listlibros.SelectLibros(librosSeleccionados);
+            listlibros.HacerResena();
+
+            // Rellenamos los datos generales según el caso de prueba
+            createResena.FillInResenaInfo(nombre, apellidos, direccion, telefono, tituloResena);
+
+            // Introducimos datos válidos para el libro
+            createResena.FillInResenaItem(libroId1, "5", "");
+
+            // Intentamos publicar la reseña
+            createResena.PressPublicarResena();
+
+            // En CDP20 la validación se realiza en el controlador de la API.
+            if (idCaso == "CDP20")
+            {
+                createResena.PressOkModalDialog();
+
+                // Esperamos a que la API devuelva el mensaje de error.
+                Thread.Sleep(2000);
+            }
+
+            // Assert
+            Assert.True(createResena.CheckValidationError(expectedError), $"{idCaso} - Error esperado: {expectedError}");
+        }
+
+        // CDP21 y CDP22: validar los datos de los libros reseñados
+        [Theory]
+        [InlineData("CDP21", "Seleccionar", "", "Debes calificar el libro La sombra del viento.")]
+        [InlineData("CDP22", "5", "Un libro muy ameno.", "La descripción de La sombra del viento debe tener entre 20 y 100 caracteres.")]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU4_FA3_ValidarDatosLibros(string idCaso, string calificacion, string descripcion, string expectedError)
+        {
+            // Arrange
+            var createResena = new CreateResena_PO(_driver, _output);
+            var librosSeleccionados = new List<string> { libroTitulo1 };
+
+            // Act
+            InitialStepsForResenarLibros_UIT();
+            listlibros.SelectLibros(librosSeleccionados);
+            listlibros.HacerResena();
+
+            // Introducimos datos generales válidos
+            createResena.FillInResenaInfo("Manuel", "González","Calle Talavera de la Reina, Toledo", "600000002", "Resena: Buen libro");
+
+            // Introducimos los datos incorrectos del libro
+            createResena.FillInResenaItem(libroId1, calificacion, descripcion);
+            createResena.PressPublicarResena();
+
+            // Assert
+            Assert.True(createResena.CheckValidationError(expectedError), $"{idCaso} - Error esperado: {expectedError}");
+        }
+    
+
+        // CDP23: modificar libros sin perder los datos introducidos
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU4_FA4_ModificarLibrosSeleccionados()
+        {
+            // Arrange
+            var createResena = new CreateResena_PO(_driver, _output);
+
+            string nombre = "Manuel";
+            string apellidos = "González";
+            string direccion = "Calle Talavera de la Reina, Toledo";
+            string telefono = "600000002";
+            string tituloResena = "Resena: Buen libro";
+            string calificacion = "4";
+            string descripcion = "Una historia entretenida y bien escrita";
+
+            var librosSeleccionados = new List<string>
+            {
+                libroTitulo1, libroTitulo2
+            };
+
+            // Esperamos que únicamente permanezca el primer libro
+            var expectedResenaItems = new List<string[]>
+            {
+                new string[] { libroTipo1, libroTitulo1, libroEditorial1, libroPrecio1 }
+            };
+
+            // Act
+            InitialStepsForResenarLibros_UIT();
+            listlibros.SelectLibros(librosSeleccionados);
+            listlibros.HacerResena();
+
+            //Rellenamos los datos generales
+            createResena.FillInResenaInfo(nombre, apellidos, direccion, telefono, tituloResena);
+
+            //Rellenamos los datos de ambos libros
+            createResena.FillInResenaItem(libroId1, calificacion, descripcion);
+            createResena.FillInResenaItem(libroId2, "5", "");
+
+            //Volvemos a Select y eliminamos el segundo libro
+            createResena.ModifyLibros();
+            listlibros.RemoveLibro(libroTitulo2);
+
+            // Regresamos a Create
+            listlibros.HacerResena();
+
+            // Assert
+            createResena.WaitForBeingVisible(By.Id("TableOfResenaItems"));
+
+            Assert.True(createResena.CheckListOfResenaItems(expectedResenaItems), "Los libros seleccionados no coinciden");
+
+            Assert.True(createResena.CheckResenaInfo(nombre, apellidos, direccion, telefono, tituloResena), "No se han conservado los datos generales");
+
+            Assert.True(createResena.CheckResenaItem(libroId1, calificacion, descripcion),"No se han conservado los datos del libro");
+        }
+    }
     
 }
