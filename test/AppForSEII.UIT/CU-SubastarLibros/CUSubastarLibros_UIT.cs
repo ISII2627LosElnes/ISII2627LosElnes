@@ -1,0 +1,288 @@
+using AppForSEII.UIT.Shared;
+
+namespace AppForSEII.UIT.SubastarLibros
+{
+    public class CUSubastarLibros_UIT : UC_UIT
+    {
+        public CUSubastarLibros_UIT(ITestOutputHelper output) : base(output)
+        {
+            Initial_step_opening_the_web_page();
+            listlibros = new SeleccionarSubastas_PO(_driver, _output);
+        }
+
+        private SeleccionarSubastas_PO listlibros;
+
+        // Datos de los libros utilizados en las pruebas funcionales.
+
+        private const string libroTitulo1 = "La sombra del viento";
+        private const string libroEditorial1 = "Planeta";
+        private const string libroAutor1 = "Carlos Ruiz Zafón";
+        private const string libroTipo1 = "Tapa Dura";
+
+        private const string libroTitulo2 = "El juego del ángel";
+        private const string libroEditorial2 = "Planeta";
+        private const string libroAutor2 = "Carlos Ruiz Zafón";
+        private const string libroTipo2 = "Bolsillo";
+
+        private const string libroTitulo3 = "Los detectives salvajes";
+        private const string libroEditorial3 = "Anagrama";
+        private const string libroAutor3 = "Roberto Bolaño";
+        private const string libroTipo3 = "Tapa Dura";
+
+        private const string libroTitulo4 = "Harry Potter y la piedra filosofal";
+        private const string libroEditorial4 = "Salamandra";
+        private const string libroAutor4 = "J.K. Rowling";
+        private const string libroTipo4 = "Tapa Dura";
+
+        private const string libroTitulo5 = "Patria";
+        private const string libroEditorial5 = "Tusquets Editores";
+        private const string libroAutor5 = "Fernando Aramburu";
+        private const string libroTipo5 = "Bolsillo";
+
+        private const string libroTitulo6 = "En el blanco";
+        private const string libroEditorial6 = "Tusquets Editores";
+        private const string libroAutor6 = "Ken Follet";
+        private const string libroTipo6 = "Bolsillo";
+
+        private const string libroTitulo7 = "Berserk";
+        private const string libroEditorial7 = "Tusquets Editores";
+        private const string libroAutor7 = "Kentaro Miura";
+        private const string libroTipo7 = "Bolsillo";
+
+        private const string libroTitulo8 = "Cinco semanas en globo";
+        private const string libroEditorial8 = "Tusquets Editores";
+        private const string libroAutor8 = "Julio Verne";
+        private const string libroTipo8 = "Bolsillo";
+
+        private const string mensajeNoLibros = "No hay libros disponibles para subastar con los criterios seleccionados.";
+
+
+        // Precondición de las pruebas de SelectSubastas.
+        private void Precondition_perform_login()
+        {
+            Perform_login("gabriel@test.com", "Password1234%");
+        }
+
+        // Pasos iniciales para acceder a la vista de selección de libros.
+        private void InitialStepsForSubastarLibros_UIT()
+        {
+            Precondition_perform_login();
+
+            Thread.Sleep(1500);
+
+            for (int intento = 0; intento < 3; intento++)
+            {
+                try
+                {
+                    listlibros.WaitForBeingClickable(By.Id("SeleccionarSubastas"));
+                    _driver.FindElement(By.Id("SeleccionarSubastas")).Click();
+                    break;
+                }
+                catch (StaleElementReferenceException)
+                {
+                    Thread.Sleep(500);
+                }
+            }
+
+            Thread.Sleep(1000);
+
+            for (int intento = 0; intento < 3; intento++)
+            {
+                try
+                {
+                    listlibros.WaitForBeingVisible(By.Id("libroTitulo"));
+                    listlibros.WaitForBeingClickable(By.Id("buscarLibros"));
+                    break;
+                }
+                catch (StaleElementReferenceException)
+                {
+                    Thread.Sleep(500);
+                }
+            }
+        }
+
+
+        // ==========================================================
+        // PRUEBAS FUNCIONALES DE SELECTSUBASTAS
+        // ==========================================================
+
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU3_FB_MostrarLibrosDisponibles()
+        {
+            // Arrange
+            var expectedLibros = new List<string[]>
+            {
+                new string[] { libroTitulo1, libroEditorial1, libroAutor1, libroTipo1 },
+                new string[] { libroTitulo3, libroEditorial3, libroAutor3, libroTipo3 },
+                new string[] { libroTitulo5, libroEditorial5, libroAutor5, libroTipo5 },
+                new string[] { libroTitulo6, libroEditorial6, libroAutor6, libroTipo6 },
+                new string[] { libroTitulo7, libroEditorial7, libroAutor7, libroTipo7 },
+                new string[] { libroTitulo8, libroEditorial8, libroAutor8, libroTipo8 },
+                new string[] { libroTitulo4, libroEditorial4, libroAutor4, libroTipo4 }
+            };
+
+            // Act
+            InitialStepsForSubastarLibros_UIT();
+
+            // Assert
+            Assert.True(listlibros.CheckListOfLibros(expectedLibros));
+            Assert.True(listlibros.CheckCarritoVacio());
+            Assert.True(listlibros.CheckPujarLibrosDisabled());
+        }   
+
+
+        [Theory]
+        [InlineData("CP_UnLibro", libroTitulo1, "")]
+        [InlineData("CP_VariosLibros", libroTitulo1, libroTitulo3)]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU3_FB_SeleccionarLibros(string idCaso, string titulo1, string titulo2)
+        {
+            // Arrange
+            var librosSeleccionados = new List<string> { titulo1 };
+            if (idCaso == "CP_VariosLibros")
+                librosSeleccionados.Add(titulo2);
+
+            // Act
+            InitialStepsForSubastarLibros_UIT();
+            listlibros.SelectLibros(librosSeleccionados);
+
+            // Assert
+            Assert.True(listlibros.CheckSelectedLibros(librosSeleccionados));
+            foreach (var titulo in librosSeleccionados)
+                Assert.True(listlibros.CheckLibroAnadido(titulo));
+
+            Assert.True(listlibros.CheckPujarLibrosEnabled());
+
+            // Comprobamos que al pulsar Pujar redirige a la vista de creación de subasta
+            if (idCaso == "CP_VariosLibros")
+            {
+                listlibros.PujarLibros();
+                Assert.True(listlibros.CheckNavegacionCreateSubasta());
+            }
+        }
+
+
+        [Fact(Skip = "Requiere preparar la base de datos de pruebas con todos los libros sin stock.")]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU3_FA0_CP03_NoLibrosDisponibles()
+        {
+            // Act
+            InitialStepsForSubastarLibros_UIT();
+
+            // Assert
+            Assert.True(listlibros.CheckMessageErrorNotAvailableLibros(mensajeNoLibros));
+            Assert.Empty(_driver.FindElements(By.Id("TablaLibros")));
+            Assert.True(listlibros.CheckCarritoVacio());
+            Assert.True(listlibros.CheckPujarLibrosDisabled());
+        }
+
+
+        [Theory]
+        [InlineData("CP_Titulo", "La sombra del viento", "")]
+        [InlineData("CP_Editorial", "", "Tusquets Editores")]
+        [InlineData("CP_Ambos", "Los detectives salvajes", "Anagrama")]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU3_FA1_FiltrarPorTituloYEditorial(string idCaso, string titulo, string editorial)
+        {
+            // Arrange
+            var expectedLibros = new List<string[]>();
+
+            switch (idCaso)
+            {
+                case "CP_Titulo":
+                    expectedLibros.Add(new string[] { libroTitulo1, libroEditorial1, libroAutor1, libroTipo1 });
+                    break;
+
+                case "CP_Editorial":
+                    expectedLibros.Add(new string[] { libroTitulo5, libroEditorial5, libroAutor5, libroTipo5 });
+                    expectedLibros.Add(new string[] { libroTitulo6, libroEditorial6, libroAutor6, libroTipo6 });
+                    expectedLibros.Add(new string[] { libroTitulo7, libroEditorial7, libroAutor7, libroTipo7 });
+                    expectedLibros.Add(new string[] { libroTitulo8, libroEditorial8, libroAutor8, libroTipo8 });
+                    break;
+
+                case "CP_Ambos":
+                    expectedLibros.Add(new string[] { libroTitulo3, libroEditorial3, libroAutor3, libroTipo3 });
+                    break;
+            }
+
+            // Act
+            InitialStepsForSubastarLibros_UIT();
+            listlibros.FilterLibros(titulo, editorial);
+
+            // Assert
+            Assert.True(listlibros.CheckListOfLibros(expectedLibros));
+        }
+
+
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU3_FA1_FiltroSinResultados()
+        {
+            // Act
+            InitialStepsForSubastarLibros_UIT();
+            listlibros.FilterLibros("LibroIrreal", "EditorialInexistente");
+
+            // Assert
+            Assert.True(listlibros.CheckMessageErrorNotAvailableLibros(mensajeNoLibros));
+            Assert.Empty(_driver.FindElements(By.Id("TablaLibros")));
+            Assert.True(listlibros.CheckCarritoVacio());
+            Assert.True(listlibros.CheckPujarLibrosDisabled());
+        }
+
+
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU3_FA3_EliminarLibrosSubasta()
+        {
+            // Arrange
+            var seleccionados = new List<string> { libroTitulo1, libroTitulo3 };
+
+            // Act
+            InitialStepsForSubastarLibros_UIT();
+            listlibros.SelectLibros(seleccionados);
+            listlibros.RemoveLibro(libroTitulo1);
+
+            // Assert: queda solo libroTitulo3 y libroTitulo1 vuelve a estar disponible
+            Assert.True(listlibros.CheckSelectedLibros(new List<string> { libroTitulo3 }));
+            Assert.True(listlibros.CheckLibroDisponibleParaAnadir(libroTitulo1));
+            Assert.True(listlibros.CheckLibroAnadido(libroTitulo3));
+            Assert.True(listlibros.CheckPujarLibrosEnabled());
+
+            // Eliminamos el último libro y comprobamos que el carrito queda vacío y Pujar deshabilitado
+            listlibros.RemoveLibro(libroTitulo3);
+            Assert.True(listlibros.CheckCarritoVacio());
+            Assert.True(listlibros.CheckPujarLibrosDisabled());
+        }
+
+
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU3_FA4_PujarLibrosDeshabilitadoSinSeleccion()
+        {
+            // Act
+            InitialStepsForSubastarLibros_UIT();
+
+            // Assert
+            Assert.True(listlibros.CheckCarritoVacio());
+            Assert.True(listlibros.CheckPujarLibrosDisabled());
+        }
+        
+
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU3_AccesoSinAutenticacion()
+        {
+            // Act
+            _driver.Navigate().GoToUrl(_URI + "subastas/seleccionarlibrosparasubastar");
+
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
+            wait.Until(d => new Uri(d.Url).AbsolutePath.Equals("/Account/Login", StringComparison.OrdinalIgnoreCase));
+
+            // Assert
+            Assert.True(new Uri(_driver.Url).AbsolutePath.Equals("/Account/Login", StringComparison.OrdinalIgnoreCase));
+            Assert.Empty(_driver.FindElements(By.Id("TablaLibros")));
+            Assert.Empty(_driver.FindElements(By.Id("Pujar")));
+        }
+    }
+}
