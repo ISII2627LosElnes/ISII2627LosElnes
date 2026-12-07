@@ -46,25 +46,42 @@ namespace AppForSEII.UIT.CUReponerLibros_UIT
         }
 
         // Seleccionar uno o varios libros pulsando su botón de añadir al carrito
-        public void SelectLibros(List<string> titulosLibros)
-        {
-            foreach (var tituloLibro in titulosLibros)
-            {
-                var locator = By.Id($"libroToReponer_{tituloLibro}");
-                WaitForBeingClickable(locator);
-                _driver.FindElement(locator).Click();
-                Thread.Sleep(500);
-            }
-        }
+public void SelectLibros(List<string> titulosLibros)
+{
+    WaitForBeingVisible(_tableOfLibrosBy);
+    foreach (var tituloLibro in titulosLibros)
+    {
+        var locator = By.Id($"libroToReponer_{tituloLibro}");
+        ClickWithRetry(locator);
+        Thread.Sleep(500);
+    }
+}
 
-        // Eliminar un libro del carrito de reposición
-        public void RemoveLibro(string tituloLibro)
+// Eliminar un libro del carrito de reposición
+public void RemoveLibro(string tituloLibro)
+{
+    var locator = By.Id($"removeLibro_{tituloLibro}");
+    ClickWithRetry(locator);
+    Thread.Sleep(500);
+}
+
+private void ClickWithRetry(By locator)
+{
+    for (int i = 0; i < 3; i++)
+    {
+        try
         {
-            var locator = By.Id($"removeLibro_{tituloLibro}");
             WaitForBeingClickable(locator);
             _driver.FindElement(locator).Click();
+            return;
+        }
+        catch (StaleElementReferenceException)
+        {
             Thread.Sleep(500);
         }
+    }
+    _driver.FindElement(locator).Click();
+}
 
         // Comprobar que un libro aparece dentro del carrito de reposición
         public bool CheckLibroSeleccionado(string tituloLibro)

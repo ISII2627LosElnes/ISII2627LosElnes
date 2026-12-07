@@ -5,11 +5,13 @@ namespace AppForSEII.UIT.CUReponerLibros_UIT
     public class CUReponerLibros_UIT : UC_UIT
     {
         private SelectLibrosParaReponer_PO selectReposiciones_PO;
+        private DetailsReposicion_PO detailsReposicion_PO;
 
         public CUReponerLibros_UIT(ITestOutputHelper output) : base(output)
         {
             Initial_step_opening_the_web_page();
             selectReposiciones_PO = new SelectLibrosParaReponer_PO(_driver, _output);
+            detailsReposicion_PO = new DetailsReposicion_PO(_driver, _output);
         }
 
         // Datos de los libros del SeedData con Stock = 0
@@ -184,6 +186,21 @@ namespace AppForSEII.UIT.CUReponerLibros_UIT
             Assert.True(selectReposiciones_PO.CheckLibroSeleccionado(libroTitulo1));
             Assert.False(selectReposiciones_PO.CheckLibroSeleccionado(libroTitulo2));
             Assert.False(selectReposiciones_PO.CheckReponerLibrosDisabled());
+        }
+
+        // Provisional hasta que haga el post
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU2_PruebaRapida_DetailReposicionError()
+        {
+            // Act
+            Precondition_perform_login();
+            selectReposiciones_PO.WaitForBeingVisible(By.Id("SelectReposiciones"));
+            Thread.Sleep(2000);
+            _driver.Navigate().GoToUrl(_URI.TrimEnd('/') + "/reposiciones/detailreposicion?ReposicionID=0");
+
+            // Assert
+            Assert.True(detailsReposicion_PO.CheckErrorReposicion("no existe ninguna reposición con id=0"));
         }
     }
 }
