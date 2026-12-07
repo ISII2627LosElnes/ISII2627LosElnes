@@ -121,8 +121,8 @@ namespace AppForSEII.API.Controllers
             var libros = await _context.Libros
                 .Include(libro => libro.Editorial)
                 .Where(libro => libro.Stock > 0 &&
-                                (titulo == null || libro.Titulo.Equals(titulo)) &&
-                                (editorial == null || libro.Editorial.Nombre.Equals(editorial)))
+                                (string.IsNullOrEmpty(titulo) || libro.Titulo.Contains(titulo)) &&
+                                (string.IsNullOrEmpty(editorial) || libro.Editorial.Nombre.Contains(editorial)))
                 .Select(libro => new LibroParaSubastarDTO(
                     libro.Id,
                     libro.Titulo,

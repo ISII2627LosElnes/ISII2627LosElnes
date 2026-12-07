@@ -50,7 +50,7 @@
             else
             {
                 <div class="table-responsive">
-                    <table class="table table-striped table-hover align-middle" id="TableOfLibros">
+                    <table class="table table-striped table-hover align-middle" id="TablaLibros">
                         <thead>
                             <tr>
                                 <th>Título</th>
@@ -73,7 +73,7 @@
                                     <td>
                                         <button type="button"
                                                 class="btn btn-outline-primary"
-                                                id="libroToSubastar_@libro.Titulo"
+                                                id="libroParaSubastar_@libro.Titulo"
                                                 disabled="@yaAnadido"
                                                 @onclick="@(() => AnadirLibro(libro))">
                                             @(yaAnadido ? "Añadido" : "Añadir")
