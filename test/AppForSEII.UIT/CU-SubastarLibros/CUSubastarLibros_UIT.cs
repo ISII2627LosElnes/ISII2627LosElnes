@@ -1,3 +1,4 @@
+using AppForSEII.UIT.CUSubastarLibros_UIT;
 using AppForSEII.UIT.Shared;
 
 namespace AppForSEII.UIT.SubastarLibros
@@ -8,9 +9,11 @@ namespace AppForSEII.UIT.SubastarLibros
         {
             Initial_step_opening_the_web_page();
             listlibros = new SeleccionarSubastas_PO(_driver, _output);
+            detailsubasta = new DetailsSubasta_PO(_driver, _output);
         }
 
         private SeleccionarSubastas_PO listlibros;
+        private DetailsSubasta_PO detailsubasta;
 
         // Datos de los libros utilizados en las pruebas funcionales.
 
@@ -102,10 +105,8 @@ namespace AppForSEII.UIT.SubastarLibros
         }
 
 
-        // ==========================================================
-        // PRUEBAS FUNCIONALES DE SELECTSUBASTAS
-        // ==========================================================
 
+        // PRUEBAS FUNCIONALES DE SELECTSUBASTAS
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
         public void CU3_FB_MostrarLibrosDisponibles()
@@ -283,6 +284,53 @@ namespace AppForSEII.UIT.SubastarLibros
             Assert.True(new Uri(_driver.Url).AbsolutePath.Equals("/Account/Login", StringComparison.OrdinalIgnoreCase));
             Assert.Empty(_driver.FindElements(By.Id("TablaLibros")));
             Assert.Empty(_driver.FindElements(By.Id("Pujar")));
+        }
+
+
+
+        // PRUEBAS FUNCIONALES DE DETAILSSUBASTAS
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU3_MostrarDetallesSubasta()
+        {
+            //Arrange
+            var detallesEsperados = new List<string[]> { 
+                new string[] { libroTitulo3, libroAutor3, "Se ha vendido 1 detective salvaje" },
+                new string[] { libroTitulo5, libroAutor5, "Se han vendido 2 patrias"}
+                };
+
+            //Act
+            Precondition_perform_login();
+            Thread.Sleep(1500);
+            listlibros.WaitForBeingVisible(By.Id("SeleccionarSubastas"));
+            Thread.Sleep(1000);
+            _driver.Navigate().GoToUrl(_URI.TrimEnd('/') + "/subastas/detailssubasta?SubastaID=2");
+
+            //Assert
+            Assert.True(detailsubasta.CheckSubastaDetail(
+                "Gabriel", "Esparcia", "600000004",
+                        "51,2", "13/11/2026 12:00:00"));
+            Assert.True(detailsubasta.CheckListOfSubastaItems(detallesEsperados));
+        }
+
+
+
+        [Theory]
+        [InlineData(999, "API Error 404 para SubastaID=999")]
+        [InlineData(1, "La subasta es nula o pertenece a otro usuario")]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU3_AccesoDenegadoSubasta(int SubastaID, string expectedError)
+        {
+            //Act
+            Precondition_perform_login();
+            Thread.Sleep(1500);
+            listlibros.WaitForBeingVisible(By.Id("SeleccionarSubastas"));
+            Thread.Sleep(1000);
+            _driver.Navigate().GoToUrl(_URI.TrimEnd('/') + $"/subastas/detailssubasta?SubastaID={SubastaID}");
+
+            //Assert
+            Assert.True(detailsubasta.CheckErrorSubasta(expectedError));
+            Assert.Empty(_driver.FindElements(By.Id("LibrosSubastados")));
         }
     }
 }
