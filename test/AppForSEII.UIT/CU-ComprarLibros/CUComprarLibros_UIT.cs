@@ -9,10 +9,12 @@ namespace AppForSEII.UIT.ComprarLibros
             Initial_step_opening_the_web_page();
             listlibros = new SelectCompras_PO(_driver, _output);
             detailcompra = new DetailCompra_PO(_driver, _output);
+            createcompra = new CreateCompra_PO(_driver, _output);
         }
 
         private SelectCompras_PO listlibros;
         private DetailCompra_PO detailcompra;
+        private CreateCompra_PO createcompra;
 
         // Datos de los libros utilizados en las pruebas funcionales.
 
@@ -66,7 +68,24 @@ namespace AppForSEII.UIT.ComprarLibros
 
         private const string mensajeNoLibros = "No hay libros disponibles para comprar con esos filtros.";
 
-        // Precondición de las pruebas de SelectCompras.
+        // Datos del cliente utilizados en las pruebas de CreateCompra.
+
+        private const string nombreCliente = "Ismael";
+        private const string apellidosCliente = "Isvoranu";
+        private const string direccionCliente = "Calle Prueba, 12";
+        private const string telefonoCliente = "600000000";
+        private const string codigoDescuento = "DESC10";
+
+        private const string visa = "4";
+        private const string paypal = "2";
+        private const string googlePay = "1";
+        private const string sinMetodoPago = "0";
+
+        // Las pruebas que confirman una petición POST se ejecutan
+        // en una base de datos local para no modificar los datos de Azure.
+        private const string? omitirPOST = "Requiere ejecutar la prueba en la base de datos local AppForSEII_POST.";
+
+        // Precondición de las pruebas de compra.
         private void Precondition_perform_login()
         {
             Perform_login("ismael@test.com", "Password1234%");
@@ -85,6 +104,56 @@ namespace AppForSEII.UIT.ComprarLibros
 
             listlibros.WaitForBeingVisible(By.Id("inputGenero"));
             listlibros.WaitForBeingClickable(By.Id("searchLibros"));
+        }
+
+        // Pasos iniciales para acceder al formulario de compra con los libros seleccionados.
+        private void InitialStepsForCreateCompra_UIT(List<string> titulos)
+        {
+            InitialStepsForComprarLibros_UIT();
+
+            var librosIds = new List<int>();
+
+            foreach (var titulo in titulos)
+                librosIds.Add(listlibros.GetLibroId(titulo));
+
+            listlibros.SelectLibros(librosIds);
+            listlibros.ComprarLibros();
+
+            createcompra.WaitForCreateCompra();
+
+            // Establecemos la cantidad mínima válida para cada libro.
+            foreach (var titulo in titulos)
+            {
+                int libroId = createcompra.GetLibroId(titulo);
+                createcompra.ModifyCantidad(libroId, 2);
+            }
+        }
+
+        // Introducimos los datos válidos utilizados por defecto en el formulario.
+        private void FillValidCompraForm()
+        {
+            createcompra.FillCompraForm(direccionCliente, telefonoCliente, "", visa);
+        }
+
+        // Comprobamos los mensajes de validación generados en el formulario.
+        // Los DTO generados de la Web pueden utilizar mensajes en inglés.
+        private bool CheckValidationMessages(params string[] expectedMessages)
+        {
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
+
+            var mensaje = wait.Until(d =>
+            {
+                var elemento = d.FindElement(By.Id("ResumenValidacionesCompra"));
+
+                return !string.IsNullOrWhiteSpace(elemento.Text)
+                    ? elemento.Text
+                    : null;
+            });
+
+            _output.WriteLine($"Mensaje de validación obtenido: {mensaje}");
+
+            return expectedMessages.Any(expected =>
+                mensaje.Contains(expected, StringComparison.OrdinalIgnoreCase));
         }
 
 
@@ -275,7 +344,7 @@ namespace AppForSEII.UIT.ComprarLibros
         [Trait("LevelTesting", "Functional Testing")]
         public void CU1_FB_MostrarDetalleCompra(string idCaso, int compraId, string nombreApellidos, string direccion, string telefono, string metodoPago, string fechaCompra, string codigoDescuento, string precioTotal)
         {
-            // Arrange: preparamos los libros esperados según la compra consultada.
+            // Arrange
             var expectedLibros = new List<string[]>();
 
             switch (idCaso)
@@ -302,18 +371,14 @@ namespace AppForSEII.UIT.ComprarLibros
                     break;
             }
 
-            // Act: accedemos directamente al detalle de una compra existente.
+            // Act
             _driver.Navigate().GoToUrl(_URI + $"compras/detailcompra?CompraID={compraId}");
 
             Thread.Sleep(2000);
 
-            // Assert: comprobamos los datos del cliente.
+            // Assert
             Assert.True(detailcompra.CheckCustomerData(nombreApellidos, direccion, telefono));
-
-            // Comprobamos los datos generales de la compra.
             Assert.True(detailcompra.CheckCompraDetails(metodoPago, fechaCompra, codigoDescuento, precioTotal));
-
-            // Comprobamos los libros comprados y sus cantidades.
             Assert.True(detailcompra.CheckListOfLibrosComprados(expectedLibros));
         }
 
@@ -326,15 +391,520 @@ namespace AppForSEII.UIT.ComprarLibros
             int compraId = 999999;
             string expectedError = $"No existe ninguna compra con id={compraId}.";
 
-            // Act: intentamos acceder al detalle de una compra inexistente.
+            // Act
             _driver.Navigate().GoToUrl(_URI + $"compras/detailcompra?CompraID={compraId}");
 
             Thread.Sleep(2000);
 
-            // Assert: comprobamos que aparece el mensaje de error
-            // y que no se muestra la información de la compra.
+            // Assert
             Assert.True(detailcompra.CheckMessageError(expectedError));
             Assert.True(detailcompra.CheckCompraNotDisplayed());
+        }
+
+
+        // ==========================================================
+        // PRUEBAS FUNCIONALES DE CREATECOMPRA
+        // ==========================================================
+
+        // CP01 y CP02: realizar correctamente una compra de uno o varios libros.
+        // Se ejecutan en local porque modifican el stock y registran una compra.
+        [Theory(Skip = omitirPOST)]
+        [InlineData("CP01", visa, "Visa", "", "Sin descuento", "41,00 €")]
+        [InlineData("CP02", paypal, "PayPal", codigoDescuento, codigoDescuento, "85,00 €")]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU1_FB_RealizarCompra(string idCaso, string metodoPago, string nombreMetodoPago, string descuento, string descuentoEsperado, string precioEsperado)
+        {
+            // Arrange
+            var titulos = new List<string> { libroTitulo1 };
+
+            var expectedLibros = new List<string[]>
+            {
+                new string[] { libroTitulo1, libroGenero1, libroEditorial1, libroPrecio1, "2" }
+            };
+
+            var expectedDetalle = new List<string[]>
+            {
+                new string[] { libroTitulo1, libroGenero1, libroEditorial1, "2" }
+            };
+
+            if (idCaso == "CP02")
+            {
+                titulos.Add(libroTitulo2);
+                expectedLibros.Add(new string[] { libroTitulo2, libroGenero2, libroEditorial2, libroPrecio2, "2" });
+                expectedDetalle.Add(new string[] { libroTitulo2, libroGenero2, libroEditorial2, "2" });
+            }
+
+            // Act
+            InitialStepsForCreateCompra_UIT(titulos);
+
+            createcompra.FillCompraForm(direccionCliente, telefonoCliente, descuento, metodoPago);
+
+            // Comprobamos los datos antes de realizar la compra.
+            Assert.True(createcompra.CheckCustomerData(nombreCliente, apellidosCliente));
+            Assert.True(createcompra.CheckFormData(direccionCliente, telefonoCliente, descuento, metodoPago));
+            Assert.True(createcompra.CheckListOfLibrosComprados(expectedLibros));
+            Assert.True(createcompra.CheckPrecioTotal(precioEsperado));
+
+            createcompra.ComprarLibros();
+
+            Assert.True(createcompra.CheckConfirmacionCompra());
+
+            DateTime inicioCompra = DateTime.Now;
+
+            createcompra.ConfirmarCompra();
+
+            // Assert
+            Assert.True(createcompra.CheckNavegacionDetailCompra());
+
+            DateTime finCompra = DateTime.Now;
+
+            // Comprobamos que la compra tiene un identificador válido.
+            var uri = new Uri(_driver.Url);
+
+            string parametroCompra = uri.Query.TrimStart('?')
+                .Split('&')
+                .First(p => p.StartsWith("CompraID="));
+
+            Assert.True(int.TryParse(parametroCompra.Split('=')[1], out int compraId));
+            Assert.True(compraId > 0);
+
+            _output.WriteLine($"Compra registrada con ID: {compraId}");
+
+            // Comprobamos que la fecha corresponde a la ejecución de la prueba.
+            string fechaCompra = _driver.FindElement(By.Id("FechaCompra")).Text;
+
+            Assert.True(DateTime.TryParseExact(
+                fechaCompra,
+                "dd/MM/yyyy HH:mm:ss",
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None,
+                out DateTime fechaRegistrada));
+
+            Assert.InRange(fechaRegistrada, inicioCompra.AddSeconds(-1), finCompra.AddSeconds(1));
+
+            // Reutilizamos el PageObject de DetailCompra para comprobar la compra registrada.
+            Assert.True(detailcompra.CheckCustomerData(
+                nombreCliente + " " + apellidosCliente,
+                direccionCliente,
+                telefonoCliente));
+
+            Assert.True(detailcompra.CheckCompraDetails(
+                nombreMetodoPago,
+                fechaCompra,
+                descuentoEsperado,
+                precioEsperado));
+
+            Assert.True(detailcompra.CheckListOfLibrosComprados(expectedDetalle));
+        }
+
+
+        // CP09 y CP10: eliminar un libro o todos los libros de la compra.
+        [Theory]
+        [InlineData("CP09", libroTitulo3, "41,00 €")]
+        [InlineData("CP10", libroTitulo1, "0,00 €")]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU1_FA3_EliminarLibros(string idCaso, string tituloEliminar, string precioEsperado)
+        {
+            // Arrange
+            var titulos = new List<string> { libroTitulo1 };
+
+            if (idCaso == "CP09")
+                titulos.Add(libroTitulo3);
+
+            // Act
+            InitialStepsForCreateCompra_UIT(titulos);
+
+            FillValidCompraForm();
+
+            int libroId = createcompra.GetLibroId(tituloEliminar);
+
+            createcompra.RemoveLibro(libroId);
+
+            // Assert
+            Assert.True(createcompra.CheckLibroEliminado(tituloEliminar));
+            Assert.True(createcompra.CheckPrecioTotal(precioEsperado));
+
+            if (idCaso == "CP09")
+            {
+                var expectedLibros = new List<string[]>
+                {
+                    new string[] { libroTitulo1, libroGenero1, libroEditorial1, libroPrecio1, "2" }
+                };
+
+                Assert.True(createcompra.CheckListOfLibrosComprados(expectedLibros));
+                Assert.True(createcompra.CheckComprarLibrosEnabled());
+            }
+            else
+            {
+                Assert.True(createcompra.CheckCompraVacia());
+                Assert.True(createcompra.CheckComprarLibrosDisabled());
+            }
+
+            Assert.True(createcompra.CheckNavegacionCreateCompra());
+        }
+
+
+        // CP11: modificar la cantidad y comprobar el nuevo precio total.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU1_FA3_CP11_ModificarCantidad()
+        {
+            // Arrange
+            InitialStepsForCreateCompra_UIT(new List<string> { libroTitulo1 });
+
+            int libroId = createcompra.GetLibroId(libroTitulo1);
+
+            Assert.True(createcompra.CheckCantidad(libroId, 2));
+            Assert.True(createcompra.CheckPrecioTotal("41,00 €"));
+
+            // Act
+            createcompra.ModifyCantidad(libroId, 3);
+
+            // Assert
+            Assert.True(createcompra.CheckCantidad(libroId, 3));
+            Assert.True(createcompra.CheckPrecioTotal("61,50 €"));
+            Assert.True(createcompra.CheckComprarLibrosEnabled());
+            Assert.True(createcompra.CheckNavegacionCreateCompra());
+        }
+
+
+        // CP12, CP13, CP16 y CP17: validar los campos del formulario.
+        [Theory]
+        [InlineData("CP12", "", telefonoCliente, "")]
+        [InlineData("CP13", direccionCliente, "", "")]
+        [InlineData("CP16", direccionCliente, telefonoCliente, "ABCD")]
+        [InlineData("CP17", direccionCliente, telefonoCliente, "ABCDEFGHIJK")]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU1_FA4_DatosFormularioIncorrectos(string idCaso, string direccion, string telefono, string descuento)
+        {
+            // Arrange
+            InitialStepsForCreateCompra_UIT(new List<string> { libroTitulo1 });
+
+            createcompra.FillCompraForm(direccion, telefono, descuento, visa);
+
+            // Act
+            createcompra.ComprarLibros();
+
+            // Assert
+            switch (idCaso)
+            {
+                case "CP12":
+                    Assert.True(CheckValidationMessages(
+                        "The Direccion field is required",
+                        "La dirección es obligatoria",
+                        "El campo Direccion es obligatorio"));
+                    break;
+
+                case "CP13":
+                    Assert.True(CheckValidationMessages(
+                        "The Telefono field is required",
+                        "El teléfono es obligatorio",
+                        "El campo Telefono es obligatorio"));
+                    break;
+
+                case "CP16":
+                case "CP17":
+                    Assert.True(CheckValidationMessages(
+                        "The field CodigoDescuento must be a string with a minimum length of 5 and a maximum length of 10",
+                        "El código de descuento debe tener entre 5 y 10 caracteres",
+                        "El campo CodigoDescuento debe ser una cadena con una longitud mínima de 5 y una longitud máxima de 10"));
+                    break;
+            }
+
+            Assert.True(createcompra.CheckNavegacionCreateCompra());
+            Assert.True(createcompra.CheckDialogClosed());
+        }
+
+
+        // CP14: comprobar que no se puede comprar con un teléfono incorrecto.
+        // Se ejecuta en local porque la validación del formato se realiza en la API.
+        [Fact(Skip = omitirPOST)]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU1_FA4_CP14_TelefonoIncorrecto()
+        {
+            // Arrange
+            InitialStepsForCreateCompra_UIT(new List<string> { libroTitulo1 });
+
+            createcompra.FillCompraForm(direccionCliente, "abc", "", visa);
+
+            // Act
+            createcompra.ComprarLibros();
+
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
+
+            // Esperamos a que aparezca una validación o un diálogo.
+            wait.Until(d =>
+                d.FindElements(By.Id("DialogOKSaveDelete")).Any(e => e.Displayed)
+                || d.FindElements(By.Id("ResumenValidacionesCompra"))
+                    .Any(e => !string.IsNullOrWhiteSpace(e.Text)));
+
+            // El DTO de la Web puede no incluir la validación del formato del teléfono.
+            if (_driver.FindElements(By.Id("Button_DialogCancel")).Any(e => e.Displayed))
+            {
+                Assert.True(createcompra.CheckConfirmacionCompra());
+
+                createcompra.ConfirmarCompra();
+
+                Assert.True(createcompra.CheckMessageError("Formato de teléfono inválido"));
+            }
+            else if (_driver.FindElements(By.Id("DialogOKSaveDelete")).Any(e => e.Displayed))
+            {
+                Assert.True(createcompra.CheckMessageError("Formato de teléfono inválido"));
+            }
+            else
+            {
+                Assert.True(CheckValidationMessages(
+                    "Formato de teléfono inválido",
+                    "The Telefono field is not a valid phone number",
+                    "El campo Telefono no es un número de teléfono válido"));
+            }
+
+            // Assert
+            Assert.True(createcompra.CheckNavegacionCreateCompra());
+        }
+
+
+        // CP15: intentar comprar sin seleccionar un método de pago.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU1_FA4_CP15_SinMetodoPago()
+        {
+            // Arrange
+            InitialStepsForCreateCompra_UIT(new List<string> { libroTitulo1 });
+
+            createcompra.FillCompraForm(direccionCliente, telefonoCliente, "", sinMetodoPago);
+
+            // Act
+            createcompra.ComprarLibros();
+
+            // Assert
+            Assert.True(createcompra.CheckMessageError("Debe seleccionar un método de pago."));
+            Assert.True(createcompra.CheckNavegacionCreateCompra());
+            Assert.Empty(_driver.FindElements(By.Id("Button_DialogCancel")));
+        }
+
+
+        // CP18: comprobar la cantidad mínima de dos unidades.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU1_FA4_CP18_CantidadIncorrecta()
+        {
+            // Arrange
+            InitialStepsForCreateCompra_UIT(new List<string> { libroTitulo1 });
+
+            FillValidCompraForm();
+
+            int libroId = createcompra.GetLibroId(libroTitulo1);
+
+            // Act
+            createcompra.ModifyCantidad(libroId, 1);
+
+            createcompra.ComprarLibros();
+
+            // Assert
+            Assert.True(createcompra.CheckCantidad(libroId, 1));
+            Assert.True(createcompra.CheckCantidadInvalida(libroId));
+            Assert.True(createcompra.CheckNavegacionCreateCompra());
+
+            // No debe aparecer un diálogo que permita confirmar la compra.
+            Assert.Empty(_driver.FindElements(By.Id("Button_DialogCancel")));
+        }
+
+
+        // CP19 y CP21: comprobar los errores devueltos por el controlador.
+        // Se ejecutan en local para evitar modificar el perfil del cliente en Azure.
+        [Theory(Skip = omitirPOST)]
+        [InlineData("CP19", direccionCliente, 11, "No hay stock suficiente para 'La sombra del viento'.")]
+        [InlineData("CP21", "Mayor, 12", 2, "¡Error! La dirección de envío debe contener la palabra Calle")]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU1_FA4_ErrorCreateCompra(string idCaso, string direccion, int cantidad, string errorEsperado)
+        {
+            // Arrange
+            InitialStepsForCreateCompra_UIT(new List<string> { libroTitulo1 });
+
+            int libroId = createcompra.GetLibroId(libroTitulo1);
+
+            createcompra.ModifyCantidad(libroId, cantidad);
+
+            createcompra.FillCompraForm(direccion, telefonoCliente, "", visa);
+
+            // Act
+            createcompra.ComprarLibros();
+
+            Assert.True(createcompra.CheckConfirmacionCompra());
+
+            createcompra.ConfirmarCompra();
+
+            // Assert
+            Assert.True(createcompra.CheckMessageError(errorEsperado));
+            Assert.True(createcompra.CheckNavegacionCreateCompra());
+            Assert.True(createcompra.CheckCantidad(libroId, cantidad));
+        }
+
+
+        // CP20: modificar los libros manteniendo la información introducida.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU1_FA5_CP20_ModificarLibrosConservarDatos()
+        {
+            // Arrange
+            InitialStepsForCreateCompra_UIT(new List<string> { libroTitulo1 });
+
+            createcompra.FillCompraForm(direccionCliente, telefonoCliente, codigoDescuento, googlePay);
+
+            // Act
+            createcompra.ModifyLibros();
+
+            Assert.True(createcompra.CheckNavegacionSelectCompras());
+            Assert.True(listlibros.CheckSelectedLibros(new List<string> { libroTitulo1 }));
+
+            // Añadimos otro libro sin eliminar el seleccionado anteriormente.
+            int libroId3 = listlibros.GetLibroId(libroTitulo3);
+
+            listlibros.SelectLibros(new List<int> { libroId3 });
+
+            Assert.True(listlibros.CheckSelectedLibros(new List<string> { libroTitulo1, libroTitulo3 }));
+
+            listlibros.ComprarLibros();
+
+            createcompra.WaitForCreateCompra();
+
+            // Assert
+            Assert.True(createcompra.CheckCustomerData(nombreCliente, apellidosCliente));
+
+            Assert.True(createcompra.CheckFormData(
+                direccionCliente,
+                telefonoCliente,
+                codigoDescuento,
+                googlePay));
+
+            int libroId1 = createcompra.GetLibroId(libroTitulo1);
+
+            Assert.True(createcompra.CheckCantidad(libroId1, 2));
+            Assert.True(createcompra.CheckCantidad(libroId3, 1));
+            Assert.True(createcompra.CheckPrecioTotal("65,00 €"));
+
+            // Establecemos una cantidad válida para el libro añadido.
+            createcompra.ModifyCantidad(libroId3, 2);
+
+            var expectedLibros = new List<string[]>
+            {
+                new string[] { libroTitulo1, libroGenero1, libroEditorial1, libroPrecio1, "2" },
+                new string[] { libroTitulo3, libroGenero3, libroEditorial3, libroPrecio3, "2" }
+            };
+
+            Assert.True(createcompra.CheckListOfLibrosComprados(expectedLibros));
+            Assert.True(createcompra.CheckPrecioTotal("89,00 €"));
+
+            Assert.True(createcompra.CheckFormData(
+                direccionCliente,
+                telefonoCliente,
+                codigoDescuento,
+                googlePay));
+        }
+
+
+        // CP22, CP23, CP24 y CP25: comprobar los campos específicos de los métodos de pago.
+        [Theory]
+        [InlineData("CP22", sinMetodoPago, visa)]
+        [InlineData("CP23", visa, googlePay)]
+        [InlineData("CP24", googlePay, paypal)]
+        [InlineData("CP25", visa, sinMetodoPago)]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU1_CamposMetodoPago(string idCaso, string metodoInicial, string metodoFinal)
+        {
+            // Arrange
+            InitialStepsForCreateCompra_UIT(new List<string> { libroTitulo1 });
+
+            createcompra.SelectMetodoPago(metodoInicial);
+
+            // Act
+            createcompra.SelectMetodoPago(metodoFinal);
+
+            // Assert
+            switch (idCaso)
+            {
+                case "CP22":
+                    Assert.True(createcompra.CheckCamposVisa());
+                    Assert.True(_driver.FindElement(By.Id("NumeroTarjeta")).Enabled);
+                    Assert.True(_driver.FindElement(By.Id("FechaCaducidad")).Enabled);
+                    break;
+
+                case "CP23":
+                    Assert.True(createcompra.CheckCamposGooglePay());
+                    Assert.True(_driver.FindElement(By.Id("CorreoGooglePay")).Enabled);
+                    break;
+
+                case "CP24":
+                    Assert.True(createcompra.CheckCamposPayPal());
+                    Assert.True(_driver.FindElement(By.Id("TelefonoPayPal")).Enabled);
+                    break;
+
+                case "CP25":
+                    Assert.True(createcompra.CheckSinCamposPago());
+                    break;
+            }
+
+            Assert.True(createcompra.CheckNavegacionCreateCompra());
+        }
+
+
+        // CP26: comprobar el formato automático de la fecha de caducidad.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU1_CP26_FormatoFechaCaducidad()
+        {
+            // Arrange
+            InitialStepsForCreateCompra_UIT(new List<string> { libroTitulo1 });
+
+            createcompra.SelectMetodoPago(visa);
+
+            Assert.True(createcompra.CheckCamposVisa());
+
+            // Act
+            createcompra.InputFechaCaducidad("0429");
+
+            // Assert
+            Assert.True(createcompra.CheckFechaCaducidad("04/29"));
+            Assert.True(createcompra.CheckNavegacionCreateCompra());
+        }
+
+
+        // CP27: cancelar el diálogo de confirmación de la compra.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU1_CP27_CancelarCompra()
+        {
+            // Arrange
+            InitialStepsForCreateCompra_UIT(new List<string> { libroTitulo1 });
+
+            FillValidCompraForm();
+
+            var expectedLibros = new List<string[]>
+            {
+                new string[] { libroTitulo1, libroGenero1, libroEditorial1, libroPrecio1, "2" }
+            };
+
+            // Act
+            createcompra.ComprarLibros();
+
+            Assert.True(createcompra.CheckConfirmacionCompra());
+
+            createcompra.CancelarCompra();
+
+            // Assert
+            Assert.True(createcompra.CheckDialogClosed());
+            Assert.True(createcompra.CheckNavegacionCreateCompra());
+            Assert.True(createcompra.CheckListOfLibrosComprados(expectedLibros));
+            Assert.True(createcompra.CheckPrecioTotal("41,00 €"));
+
+            Assert.True(createcompra.CheckFormData(
+                direccionCliente,
+                telefonoCliente,
+                "",
+                visa));
+
+            Assert.True(createcompra.CheckComprarLibrosEnabled());
         }
     }
 }
