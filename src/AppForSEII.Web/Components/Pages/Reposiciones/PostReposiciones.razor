@@ -47,8 +47,8 @@
             <div class="form-floating">
                 <InputSelect class="form-select" @bind-Value="reposicion.MetodoPago" id="MetodoPago">
                     <option value="0">-- Selecciona método de pago --</option>
-                    <option value="1">Visa</option>
-                    <option value="2">GooglePay</option>
+                    <option value="4">Visa</option>
+                    <option value="1">GooglePay</option>
                     <option value="3">PayPal</option>
                 </InputSelect>
                 <label for="MetodoPago">Método de Pago</label>
@@ -67,7 +67,7 @@
         </div>
     </div>
     @* Cajas dinámicas según el método de pago seleccionado (solo interfaz) *@
-    @if (reposicion.MetodoPago == 1)
+    @if (reposicion.MetodoPago == 4)
     {
         <div class="row g-2 mb-3">
             <div class="col-md-8">
@@ -84,7 +84,7 @@
             </div>
         </div>
     }
-    else if (reposicion.MetodoPago == 2)
+    else if (reposicion.MetodoPago == 1)
     {
         <div class="row g-2 mb-3">
             <div class="col-md">

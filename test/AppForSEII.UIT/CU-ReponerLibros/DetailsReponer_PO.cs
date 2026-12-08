@@ -9,7 +9,6 @@ namespace AppForSEII.UIT.CUReponerLibros_UIT
         {
         }
 
-        // Comprueba los datos generales de la reposición y el precio total
         public bool CheckReposicionDetail(
             string nombre,
             string apellido,
@@ -30,27 +29,16 @@ namespace AppForSEII.UIT.CUReponerLibros_UIT
             return result;
         }
 
-        // Comprueba la tabla de libros repuestos (Título, Autor, Cantidad)
         public bool CheckListOfReposicionItems(List<string[]> expectedReposicionItems)
         {
             return CheckBodyTable(expectedReposicionItems, By.Id("LibrosRepuestos"));
         }
 
-        // Comprueba el mensaje de error si el ID no existe o no está autorizado
         public bool CheckErrorReposicion(string expectedError)
         {
-            try
-            {
-                var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(15));
-                wait.IgnoreExceptionTypes(typeof(StaleElementReferenceException), typeof(NoSuchElementException));
-                return wait.Until(d => d.FindElement(By.TagName("body")).Text.Contains(expectedError));
-            }
-            catch (WebDriverTimeoutException)
-            {
-                _output.WriteLine($"URL actual: {_driver.Url}");
-                _output.WriteLine($"Texto en pantalla: {_driver.FindElement(By.TagName("body")).Text}");
-                return false;
-            }
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(15));
+            wait.IgnoreExceptionTypes(typeof(StaleElementReferenceException), typeof(NoSuchElementException));
+            return wait.Until(d => d.FindElement(By.TagName("body")).Text.Contains(expectedError));
         }
     }
 }
