@@ -2,10 +2,26 @@ using AppForSEII.UIT.Shared;
 
 namespace AppForSEII.UIT.ComprarLibros
 {
-    public class CUComprarLibros_UIT : UC_UIT
+    public class CUComprarLibros_UIT : UC_UIT, IClassFixture<PrepararDatosCompras>
     {
-        public CUComprarLibros_UIT(ITestOutputHelper output) : base(output)
+        public CUComprarLibros_UIT(ITestOutputHelper output, PrepararDatosCompras datos) : base(output)
         {
+            // Preparamos los datos antes de cada prueba funcional.
+            datos.PrepararPrueba();
+
+            /*
+            En appsettings.Development.json se ha configurado la URL de la API para que apunte a localhost.
+            {
+                "Logging": {
+                    "LogLevel": {
+                        "Default": "Information",
+                        "Microsoft.AspNetCore": "Warning"
+                    }
+                },
+                "AppForSEIIAPIClient_URL": "https://localhost:7206"
+            }
+            */
+
             Initial_step_opening_the_web_page();
             listlibros = new SelectCompras_PO(_driver, _output);
             detailcompra = new DetailCompra_PO(_driver, _output);
@@ -81,29 +97,46 @@ namespace AppForSEII.UIT.ComprarLibros
         private const string googlePay = "1";
         private const string sinMetodoPago = "0";
 
-        // Las pruebas que confirman una petición POST se ejecutan
-        // en una base de datos local para no modificar los datos de Azure.
-        private const string? omitirPOST = "Requiere ejecutar la prueba en la base de datos local AppForSEII_POST.";
-
-        // Precondición de las pruebas de compra.
         private void Precondition_perform_login()
         {
             Perform_login("ismael@test.com", "Password1234%");
         }
 
-        // Pasos iniciales para acceder a la vista de selección de libros.
+     // Pasos iniciales para acceder a la vista de selección de libros.
         private void InitialStepsForComprarLibros_UIT()
         {
             Precondition_perform_login();
 
-            listlibros.WaitForBeingVisible(By.Id("SelectCompras"));
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
 
-            Thread.Sleep(2000);
+            wait.IgnoreExceptionTypes(
+                typeof(OpenQA.Selenium.NoSuchElementException),
+                typeof(OpenQA.Selenium.StaleElementReferenceException),
+                typeof(OpenQA.Selenium.ElementClickInterceptedException));
 
-            _driver.FindElement(By.Id("SelectCompras")).Click();
+            // Esperamos hasta que se complete la navegación a Comprar libros.
+            wait.Until(d =>
+            {
+                if (new Uri(d.Url).AbsolutePath.Equals(
+                    "/compras/selectcompras",
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
 
-            listlibros.WaitForBeingVisible(By.Id("inputGenero"));
-            listlibros.WaitForBeingClickable(By.Id("searchLibros"));
+                var elemento = d.FindElement(By.Id("SelectCompras"));
+
+                if (elemento.Displayed && elemento.Enabled)
+                    elemento.Click();
+
+                return false;
+            });
+
+            // Esperamos a que los filtros estén disponibles.
+            wait.Until(d =>
+                d.FindElement(By.Id("inputGenero")).Displayed &&
+                d.FindElement(By.Id("searchLibros")).Displayed &&
+                d.FindElement(By.Id("searchLibros")).Enabled);
         }
 
         // Pasos iniciales para acceder al formulario de compra con los libros seleccionados.
@@ -163,12 +196,13 @@ namespace AppForSEII.UIT.ComprarLibros
 
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
-        public void CU1_FB_CP28_MostrarLibrosDisponibles()
+        public void CU1_FB_CP01_MostrarLibrosDisponibles()
         {
             // Arrange
             var expectedLibros = new List<string[]>
             {
                 new string[] { libroTitulo1, libroGenero1, libroEditorial1, libroFecha1, libroPrecio1 },
+                new string[] { libroTitulo2, libroGenero2, libroEditorial2, libroFecha2, libroPrecio2 },
                 new string[] { libroTitulo3, libroGenero3, libroEditorial3, libroFecha3, libroPrecio3 },
                 new string[] { libroTitulo5, libroGenero5, libroEditorial5, libroFecha5, libroPrecio5 },
                 new string[] { libroTitulo6, libroGenero6, libroEditorial6, libroFecha6, libroPrecio6 },
@@ -180,6 +214,9 @@ namespace AppForSEII.UIT.ComprarLibros
             // Act
             InitialStepsForComprarLibros_UIT();
 
+            // Esperamos a que se cargue la tabla antes de comprobar los libros.
+            listlibros.WaitForBeingVisible(By.Id("TableOfLibros"));
+
             // Assert
             Assert.True(listlibros.CheckListOfLibros(expectedLibros));
             Assert.True(listlibros.CheckCarritoVacio());
@@ -188,15 +225,15 @@ namespace AppForSEII.UIT.ComprarLibros
 
 
         [Theory]
-        [InlineData("CP29", libroTitulo1, "", "20,50 €")]
-        [InlineData("CP30", libroTitulo1, libroTitulo3, "44,50 €")]
+        [InlineData("CP02", libroTitulo1, "", "20,50 €")]
+        [InlineData("CP03", libroTitulo1, libroTitulo3, "44,50 €")]
         [Trait("LevelTesting", "Functional Testing")]
         public void CU1_FB_SeleccionarLibros(string idCaso, string titulo1, string titulo2, string precioEsperado)
         {
             // Arrange
             var librosSeleccionados = new List<string> { titulo1 };
 
-            if (idCaso == "CP30")
+            if (idCaso == "CP03")
                 librosSeleccionados.Add(titulo2);
 
             // Act
@@ -220,7 +257,7 @@ namespace AppForSEII.UIT.ComprarLibros
 
             // Comprobamos que se mantienen los libros seleccionados
             // al continuar con la compra.
-            if (idCaso == "CP30")
+            if (idCaso == "CP03")
             {
                 listlibros.ComprarLibros();
 
@@ -232,7 +269,7 @@ namespace AppForSEII.UIT.ComprarLibros
 
         [Fact(Skip = "Requiere preparar la base de datos de pruebas con todos los libros sin stock.")]
         [Trait("LevelTesting", "Functional Testing")]
-        public void CU1_FA0_CP03_NoLibrosDisponibles()
+        public void CU1_FA0_CP04_NoLibrosDisponibles()
         {
             // Act
             InitialStepsForComprarLibros_UIT();
@@ -246,9 +283,9 @@ namespace AppForSEII.UIT.ComprarLibros
 
 
         [Theory]
-        [InlineData("CP04", "Ficción", "")]
-        [InlineData("CP05", "", "20.50")]
-        [InlineData("CP06", "Ficción", "22.00")]
+        [InlineData("CP05", "Ficción", "")]
+        [InlineData("CP06", "", "20.50")]
+        [InlineData("CP07", "Ficción", "22.00")]
         [Trait("LevelTesting", "Functional Testing")]
         public void CU1_FA1_FiltrarPorGeneroYPrecio(string idCaso, string genero, string precio)
         {
@@ -257,17 +294,19 @@ namespace AppForSEII.UIT.ComprarLibros
 
             switch (idCaso)
             {
-                case "CP04":
+                case "CP05":
+                    expectedLibros.Add(new string[] { libroTitulo2, libroGenero2, libroEditorial2, libroFecha2, libroPrecio2 });
                     expectedLibros.Add(new string[] { libroTitulo3, libroGenero3, libroEditorial3, libroFecha3, libroPrecio3 });
                     expectedLibros.Add(new string[] { libroTitulo7, libroGenero7, libroEditorial7, libroFecha7, libroPrecio7 });
                     break;
 
-                case "CP05":
+                case "CP06":
                     expectedLibros.Add(new string[] { libroTitulo1, libroGenero1, libroEditorial1, libroFecha1, libroPrecio1 });
                     expectedLibros.Add(new string[] { libroTitulo4, libroGenero4, libroEditorial4, libroFecha4, libroPrecio4 });
                     break;
 
-                case "CP06":
+                case "CP07":
+                    expectedLibros.Add(new string[] { libroTitulo2, libroGenero2, libroEditorial2, libroFecha2, libroPrecio2 });
                     expectedLibros.Add(new string[] { libroTitulo7, libroGenero7, libroEditorial7, libroFecha7, libroPrecio7 });
                     break;
             }
@@ -275,16 +314,20 @@ namespace AppForSEII.UIT.ComprarLibros
             // Act
             InitialStepsForComprarLibros_UIT();
 
+            listlibros.WaitForBeingVisible(By.Id("TableOfLibros"));
+
             listlibros.FilterLibros(genero, precio);
+
+            // Esperamos a que se muestre la tabla de resultados.
+            listlibros.WaitForBeingVisible(By.Id("TableOfLibros"));
 
             // Assert
             Assert.True(listlibros.CheckListOfLibros(expectedLibros));
         }
 
-
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
-        public void CU1_FA1_CP07_FiltroSinResultados()
+        public void CU1_FA1_CP08_FiltroSinResultados()
         {
             // Act
             InitialStepsForComprarLibros_UIT();
@@ -301,7 +344,7 @@ namespace AppForSEII.UIT.ComprarLibros
 
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
-        public void CU1_FA2_CP08_ComprarLibrosDeshabilitado()
+        public void CU1_FA2_CP09_ComprarLibrosDeshabilitado()
         {
             // Act
             InitialStepsForComprarLibros_UIT();
@@ -315,7 +358,7 @@ namespace AppForSEII.UIT.ComprarLibros
 
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
-        public void CU1_CP31_AccesoSinAutenticacion()
+        public void CU1_CP10_AccesoSinAutenticacion()
         {
             // Act
             _driver.Navigate().GoToUrl(_URI + "compras/selectcompras");
@@ -336,12 +379,12 @@ namespace AppForSEII.UIT.ComprarLibros
         // ==========================================================
 
         [Theory]
-        [InlineData("CP32", 1, "Samuel Martínez", "Calle Hellín, Albacete, España", "+34 45734739457", "Visa", "15/10/2026 00:00:00", "DESC10", "45,50 €")]
-        [InlineData("CP33", 2, "Manuel González", "Calle Talavera de la Reina, Toledo", "600000002", "PayPal", "16/10/2026 00:00:00", "Sin descuento", "30,00 €")]
-        [InlineData("CP34", 3, "Ismael Isvoranu", "Calle post", "60000001", "Google Pay", "17/10/2026 00:00:00", "DESC10", "25,00 €")]
-        [InlineData("CP35", 4, "Gabriel Esparcia", "Calle mi casa", "600000004", "Visa", "18/10/2026 00:00:00", "Sin descuento", "40,00 €")]
-        [InlineData("CP36", 5, "Ismael Isvoranu", "Calle post", "60000001", "Visa", "30/11/2026 18:35:49", "DESC10", "85,00 €")]
-        [Trait("LevelTesting", "Functional Testing")]
+        [InlineData("CP11", 1, "Samuel Martínez", "Calle Hellín, Albacete, España", "600000001", "Visa", "15/10/2026 00:00:00", "DESC10", "45,50 €")]
+        [InlineData("CP12", 2, "Manuel González", "Calle Talavera de la Reina, Toledo, España", "600000002", "PayPal", "16/10/2026 00:00:00", "Sin descuento", "30,00 €")]
+        [InlineData("CP13", 3, "Ismael Isvoranu", "Calle post", "60000001", "Google Pay", "17/10/2026 00:00:00", "DESC10", "25,00 €")]
+        [InlineData("CP14", 4, "Gabriel Esparcia", "Calle Isso, Isso ,España", "600000004", "Visa", "18/10/2026 00:00:00", "Sin descuento", "40,00 €")]
+        [InlineData("CP15", 5, "Ismael Isvoranu", "Calle post", "60000001", "Visa", "30/11/2026 19:50:56", "DESC10", "85,00 €")]
+        [Trait("LevelTesting", "Functional Testing")]        
         public void CU1_FB_MostrarDetalleCompra(string idCaso, int compraId, string nombreApellidos, string direccion, string telefono, string metodoPago, string fechaCompra, string codigoDescuento, string precioTotal)
         {
             // Arrange
@@ -349,23 +392,23 @@ namespace AppForSEII.UIT.ComprarLibros
 
             switch (idCaso)
             {
-                case "CP32":
+                case "CP11":
                     expectedLibros.Add(new string[] { libroTitulo1, libroGenero1, libroEditorial1, "4" });
                     break;
 
-                case "CP33":
+                case "CP12":
                     expectedLibros.Add(new string[] { libroTitulo2, libroGenero2, libroEditorial2, "3" });
                     break;
 
-                case "CP34":
+                case "CP13":
                     expectedLibros.Add(new string[] { libroTitulo4, libroGenero4, libroEditorial4, "5" });
                     break;
 
-                case "CP35":
+                case "CP14":
                     expectedLibros.Add(new string[] { libroTitulo3, libroGenero3, libroEditorial3, "4" });
                     break;
 
-                case "CP36":
+                case "CP15":
                     expectedLibros.Add(new string[] { libroTitulo1, libroGenero1, libroEditorial1, "2" });
                     expectedLibros.Add(new string[] { libroTitulo2, libroGenero2, libroEditorial2, "2" });
                     break;
@@ -385,7 +428,7 @@ namespace AppForSEII.UIT.ComprarLibros
 
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
-        public void CU1_CP37_CompraNoExistente()
+        public void CU1_CP16_CompraNoExistente()
         {
             // Arrange
             int compraId = 999999;
@@ -406,11 +449,11 @@ namespace AppForSEII.UIT.ComprarLibros
         // PRUEBAS FUNCIONALES DE CREATECOMPRA
         // ==========================================================
 
-        // CP01 y CP02: realizar correctamente una compra de uno o varios libros.
+        // CP17 y CP18: realizar correctamente una compra de uno o varios libros.
         // Se ejecutan en local porque modifican el stock y registran una compra.
-        [Theory(Skip = omitirPOST)]
-        [InlineData("CP01", visa, "Visa", "", "Sin descuento", "41,00 €")]
-        [InlineData("CP02", paypal, "PayPal", codigoDescuento, codigoDescuento, "85,00 €")]
+        [Theory]
+        [InlineData("CP17", visa, "Visa", "", "Sin descuento", "41,00 €")]
+        [InlineData("CP18", paypal, "PayPal", codigoDescuento, codigoDescuento, "85,00 €")]
         [Trait("LevelTesting", "Functional Testing")]
         public void CU1_FB_RealizarCompra(string idCaso, string metodoPago, string nombreMetodoPago, string descuento, string descuentoEsperado, string precioEsperado)
         {
@@ -427,7 +470,7 @@ namespace AppForSEII.UIT.ComprarLibros
                 new string[] { libroTitulo1, libroGenero1, libroEditorial1, "2" }
             };
 
-            if (idCaso == "CP02")
+            if (idCaso == "CP18")
             {
                 titulos.Add(libroTitulo2);
                 expectedLibros.Add(new string[] { libroTitulo2, libroGenero2, libroEditorial2, libroPrecio2, "2" });
@@ -470,7 +513,8 @@ namespace AppForSEII.UIT.ComprarLibros
 
             _output.WriteLine($"Compra registrada con ID: {compraId}");
 
-            // Comprobamos que la fecha corresponde a la ejecución de la prueba.
+           // Comprobamos que la fecha corresponde a la ejecución de la prueba.
+         // Utilizamos la hora local porque la API se ejecuta en nuestro ordenador.
             string fechaCompra = _driver.FindElement(By.Id("FechaCompra")).Text;
 
             Assert.True(DateTime.TryParseExact(
@@ -481,7 +525,6 @@ namespace AppForSEII.UIT.ComprarLibros
                 out DateTime fechaRegistrada));
 
             Assert.InRange(fechaRegistrada, inicioCompra.AddSeconds(-1), finCompra.AddSeconds(1));
-
             // Reutilizamos el PageObject de DetailCompra para comprobar la compra registrada.
             Assert.True(detailcompra.CheckCustomerData(
                 nombreCliente + " " + apellidosCliente,
@@ -498,17 +541,17 @@ namespace AppForSEII.UIT.ComprarLibros
         }
 
 
-        // CP09 y CP10: eliminar un libro o todos los libros de la compra.
+        // CP19 y CP20: eliminar un libro o todos los libros de la compra.
         [Theory]
-        [InlineData("CP09", libroTitulo3, "41,00 €")]
-        [InlineData("CP10", libroTitulo1, "0,00 €")]
+        [InlineData("CP19", libroTitulo3, "41,00 €")]
+        [InlineData("CP20", libroTitulo1, "0,00 €")]
         [Trait("LevelTesting", "Functional Testing")]
         public void CU1_FA3_EliminarLibros(string idCaso, string tituloEliminar, string precioEsperado)
         {
             // Arrange
             var titulos = new List<string> { libroTitulo1 };
 
-            if (idCaso == "CP09")
+            if (idCaso == "CP19")
                 titulos.Add(libroTitulo3);
 
             // Act
@@ -524,7 +567,7 @@ namespace AppForSEII.UIT.ComprarLibros
             Assert.True(createcompra.CheckLibroEliminado(tituloEliminar));
             Assert.True(createcompra.CheckPrecioTotal(precioEsperado));
 
-            if (idCaso == "CP09")
+            if (idCaso == "CP19")
             {
                 var expectedLibros = new List<string[]>
                 {
@@ -544,10 +587,10 @@ namespace AppForSEII.UIT.ComprarLibros
         }
 
 
-        // CP11: modificar la cantidad y comprobar el nuevo precio total.
+        // CP21: modificar la cantidad y comprobar el nuevo precio total.
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
-        public void CU1_FA3_CP11_ModificarCantidad()
+        public void CU1_FA3_CP21_ModificarCantidad()
         {
             // Arrange
             InitialStepsForCreateCompra_UIT(new List<string> { libroTitulo1 });
@@ -568,12 +611,12 @@ namespace AppForSEII.UIT.ComprarLibros
         }
 
 
-        // CP12, CP13, CP16 y CP17: validar los campos del formulario.
+        // CP22, CP23, CP24 y CP25: validar los campos del formulario.
         [Theory]
-        [InlineData("CP12", "", telefonoCliente, "")]
-        [InlineData("CP13", direccionCliente, "", "")]
-        [InlineData("CP16", direccionCliente, telefonoCliente, "ABCD")]
-        [InlineData("CP17", direccionCliente, telefonoCliente, "ABCDEFGHIJK")]
+        [InlineData("CP22", "", telefonoCliente, "")]
+        [InlineData("CP23", direccionCliente, "", "")]
+        [InlineData("CP24", direccionCliente, telefonoCliente, "ABCD")]
+        [InlineData("CP25", direccionCliente, telefonoCliente, "ABCDEFGHIJK")]
         [Trait("LevelTesting", "Functional Testing")]
         public void CU1_FA4_DatosFormularioIncorrectos(string idCaso, string direccion, string telefono, string descuento)
         {
@@ -588,22 +631,22 @@ namespace AppForSEII.UIT.ComprarLibros
             // Assert
             switch (idCaso)
             {
-                case "CP12":
+                case "CP22":
                     Assert.True(CheckValidationMessages(
                         "The Direccion field is required",
                         "La dirección es obligatoria",
                         "El campo Direccion es obligatorio"));
                     break;
 
-                case "CP13":
+                case "CP23":
                     Assert.True(CheckValidationMessages(
                         "The Telefono field is required",
                         "El teléfono es obligatorio",
                         "El campo Telefono es obligatorio"));
                     break;
 
-                case "CP16":
-                case "CP17":
+                case "CP24":
+                case "CP25":
                     Assert.True(CheckValidationMessages(
                         "The field CodigoDescuento must be a string with a minimum length of 5 and a maximum length of 10",
                         "El código de descuento debe tener entre 5 y 10 caracteres",
@@ -616,11 +659,11 @@ namespace AppForSEII.UIT.ComprarLibros
         }
 
 
-        // CP14: comprobar que no se puede comprar con un teléfono incorrecto.
+        // CP26: comprobar que no se puede comprar con un teléfono incorrecto.
         // Se ejecuta en local porque la validación del formato se realiza en la API.
-        [Fact(Skip = omitirPOST)]
+        [Fact]
         [Trait("LevelTesting", "Functional Testing")]
-        public void CU1_FA4_CP14_TelefonoIncorrecto()
+        public void CU1_FA4_CP26_TelefonoIncorrecto()
         {
             // Arrange
             InitialStepsForCreateCompra_UIT(new List<string> { libroTitulo1 });
@@ -664,10 +707,10 @@ namespace AppForSEII.UIT.ComprarLibros
         }
 
 
-        // CP15: intentar comprar sin seleccionar un método de pago.
+        // CP27: intentar comprar sin seleccionar un método de pago.
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
-        public void CU1_FA4_CP15_SinMetodoPago()
+        public void CU1_FA4_CP27_SinMetodoPago()
         {
             // Arrange
             InitialStepsForCreateCompra_UIT(new List<string> { libroTitulo1 });
@@ -684,10 +727,10 @@ namespace AppForSEII.UIT.ComprarLibros
         }
 
 
-        // CP18: comprobar la cantidad mínima de dos unidades.
+        // CP28: comprobar la cantidad mínima de dos unidades.
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
-        public void CU1_FA4_CP18_CantidadIncorrecta()
+        public void CU1_FA4_CP28_CantidadIncorrecta()
         {
             // Arrange
             InitialStepsForCreateCompra_UIT(new List<string> { libroTitulo1 });
@@ -711,11 +754,11 @@ namespace AppForSEII.UIT.ComprarLibros
         }
 
 
-        // CP19 y CP21: comprobar los errores devueltos por el controlador.
+        // CP29 y CP30: comprobar los errores devueltos por el controlador.
         // Se ejecutan en local para evitar modificar el perfil del cliente en Azure.
-        [Theory(Skip = omitirPOST)]
-        [InlineData("CP19", direccionCliente, 11, "No hay stock suficiente para 'La sombra del viento'.")]
-        [InlineData("CP21", "Mayor, 12", 2, "¡Error! La dirección de envío debe contener la palabra Calle")]
+        [Theory]
+        [InlineData("CP29", direccionCliente, 11, "No hay stock suficiente para 'La sombra del viento'.")]
+        [InlineData("CP30", "Mayor, 12", 2, "¡Error! La dirección de envío debe contener la palabra Calle")]
         [Trait("LevelTesting", "Functional Testing")]
         public void CU1_FA4_ErrorCreateCompra(string idCaso, string direccion, int cantidad, string errorEsperado)
         {
@@ -742,10 +785,10 @@ namespace AppForSEII.UIT.ComprarLibros
         }
 
 
-        // CP20: modificar los libros manteniendo la información introducida.
+        // CP31: modificar los libros manteniendo la información introducida.
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
-        public void CU1_FA5_CP20_ModificarLibrosConservarDatos()
+        public void CU1_FA5_CP31_ModificarLibrosConservarDatos()
         {
             // Arrange
             InitialStepsForCreateCompra_UIT(new List<string> { libroTitulo1 });
@@ -804,12 +847,12 @@ namespace AppForSEII.UIT.ComprarLibros
         }
 
 
-        // CP22, CP23, CP24 y CP25: comprobar los campos específicos de los métodos de pago.
+        // CP32, CP33, CP34 y CP35: comprobar los campos específicos de los métodos de pago.
         [Theory]
-        [InlineData("CP22", sinMetodoPago, visa)]
-        [InlineData("CP23", visa, googlePay)]
-        [InlineData("CP24", googlePay, paypal)]
-        [InlineData("CP25", visa, sinMetodoPago)]
+        [InlineData("CP32", sinMetodoPago, visa)]
+        [InlineData("CP33", visa, googlePay)]
+        [InlineData("CP34", googlePay, paypal)]
+        [InlineData("CP35", visa, sinMetodoPago)]
         [Trait("LevelTesting", "Functional Testing")]
         public void CU1_CamposMetodoPago(string idCaso, string metodoInicial, string metodoFinal)
         {
@@ -824,23 +867,23 @@ namespace AppForSEII.UIT.ComprarLibros
             // Assert
             switch (idCaso)
             {
-                case "CP22":
+                case "CP32":
                     Assert.True(createcompra.CheckCamposVisa());
                     Assert.True(_driver.FindElement(By.Id("NumeroTarjeta")).Enabled);
                     Assert.True(_driver.FindElement(By.Id("FechaCaducidad")).Enabled);
                     break;
 
-                case "CP23":
+                case "CP33":
                     Assert.True(createcompra.CheckCamposGooglePay());
                     Assert.True(_driver.FindElement(By.Id("CorreoGooglePay")).Enabled);
                     break;
 
-                case "CP24":
+                case "CP34":
                     Assert.True(createcompra.CheckCamposPayPal());
                     Assert.True(_driver.FindElement(By.Id("TelefonoPayPal")).Enabled);
                     break;
 
-                case "CP25":
+                case "CP35":
                     Assert.True(createcompra.CheckSinCamposPago());
                     break;
             }
@@ -849,10 +892,10 @@ namespace AppForSEII.UIT.ComprarLibros
         }
 
 
-        // CP26: comprobar el formato automático de la fecha de caducidad.
+        // CP36: comprobar el formato automático de la fecha de caducidad.
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
-        public void CU1_CP26_FormatoFechaCaducidad()
+        public void CU1_CP36_FormatoFechaCaducidad()
         {
             // Arrange
             InitialStepsForCreateCompra_UIT(new List<string> { libroTitulo1 });
@@ -870,10 +913,10 @@ namespace AppForSEII.UIT.ComprarLibros
         }
 
 
-        // CP27: cancelar el diálogo de confirmación de la compra.
+        // CP37: cancelar el diálogo de confirmación de la compra.
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
-        public void CU1_CP27_CancelarCompra()
+        public void CU1_CP37_CancelarCompra()
         {
             // Arrange
             InitialStepsForCreateCompra_UIT(new List<string> { libroTitulo1 });
