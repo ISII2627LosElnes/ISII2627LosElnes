@@ -202,6 +202,7 @@
     [CascadingParameter]
     private Task<AuthenticationState>? authenticationState { get; set; }
 
+        
     protected override async Task OnInitializedAsync()
     {
         // Limpiar texto por defecto si viene del DTO para que no se superponga con el label
@@ -241,7 +242,7 @@
             messageStore?.Add(() => subasta.MetodoPago, "Debes seleccionar un método de pago.");
         }
 
-        if (subasta.SubastaItems.Any(i => i.PrecioPuja <= 0))
+        if (subasta.SubastaItems != null && subasta.SubastaItems.Any(i => i.PrecioPuja <= 0))
         {
             messageStore?.Add(() => subasta.SubastaItems, "El precio de la puja de cada libro debe ser mayor que 0.");
         }
