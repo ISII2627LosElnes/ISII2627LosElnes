@@ -590,6 +590,12 @@ public static void SeedCompras(ApplicationDbContext dbContext)
     }
 
     dbContext.SaveChanges();
+    
+    //Compra 5
+    if (!dbContext.Compras.Any(c => c.FechaCompra == new DateTime(2026, 11, 30, 19, 50, 56) && c.Usuario.Email == "ismael@test.com"))
+    {
+        dbContext.Compras.Add(new Compra(0, new DateTime(2026, 11, 30, 19, 50, 56), 85.00m, "DESC10", ismael, visaSamuel));
+    }
 }
 
 
@@ -618,6 +624,21 @@ public static void SeedCompraItems(ApplicationDbContext dbContext)
     var compra4 = dbContext.Compras.FirstOrDefault(c =>
         c.FechaCompra == new DateTime(2026, 10, 18) &&
         c.Usuario.Email == "gabriel@test.com");
+
+
+    var compra5 = dbContext.Compras.FirstOrDefault(c =>
+        c.FechaCompra == new DateTime(2026, 11, 30, 19, 50, 56) &&
+        c.Usuario.Email == "ismael@test.com");
+
+    if (compra5 != null)
+    {
+        if (!dbContext.CompraItems.Any(ci => ci.LibroId == sombraDelViento.Id && ci.CompraId == compra5.Id))
+            dbContext.CompraItems.Add(new CompraItem(0, 2, sombraDelViento, compra5));
+
+        if (!dbContext.CompraItems.Any(ci => ci.LibroId == juegoDelAngel.Id && ci.CompraId == compra5.Id))
+            dbContext.CompraItems.Add(new CompraItem(0, 2, juegoDelAngel, compra5));
+    }
+
 
     if (sombraDelViento == null || juegoDelAngel == null ||
         harryPotter == null || detectivesSalvajes == null ||
