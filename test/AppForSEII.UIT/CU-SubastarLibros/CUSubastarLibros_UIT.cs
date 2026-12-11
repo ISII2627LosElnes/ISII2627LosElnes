@@ -1,16 +1,46 @@
 using AppForSEII.UIT.CUSubastarLibros_UIT;
 using AppForSEII.UIT.Shared;
+using System.Diagnostics;   //para el método de actualizar stock
+using OpenQA.Selenium;
+using OpenQA.Selenium.Support.UI;
+using Xunit;
+using Xunit.Abstractions;
 
 namespace AppForSEII.UIT.SubastarLibros
 {
-    public class CUSubastarLibros_UIT : UC_UIT
+    // xUnit instancia esta clase UNA sola vez antes de ejecutar los tests de CUSubastarLibros_UIT
+    public class SubastaStockFixture
+    {
+        public SubastaStockFixture()
+        {
+            CUSubastarLibros_UIT.ActualizarStockLibros(10);
+        }
+    }
+    public class CUSubastarLibros_UIT : UC_UIT, IClassFixture<SubastaStockFixture>
     {
         public CUSubastarLibros_UIT(ITestOutputHelper output) : base(output)
         {
+            //ActualizarStockLibros(10);
             Initial_step_opening_the_web_page();
             listlibros = new SeleccionarSubastas_PO(_driver, _output);
             detailsubasta = new DetailsSubasta_PO(_driver, _output);
             createsubasta = new CreateSubasta_PO(_driver, _output);
+        }
+
+        internal static void ActualizarStockLibros(int stock)
+        {
+            var psi = new ProcessStartInfo
+            {
+                FileName = "sqlcmd",
+                Arguments = $"-S localhost\\SQLEXPRESS -E -C -d AppForSEII_Web-26-27 -Q \"UPDATE dbo.Libros SET Stock = {stock};\"",
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+
+            using var process = Process.Start(psi);
+            process?.WaitForExit();
         }
 
         private SeleccionarSubastas_PO listlibros;
@@ -119,6 +149,7 @@ namespace AppForSEII.UIT.SubastarLibros
 
 
         // PRUEBAS FUNCIONALES DE SELECTSUBASTAS
+        //CDP1: visualizar la lista de libros
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
         public void CU3_FB_MostrarLibrosDisponibles()
@@ -146,6 +177,7 @@ namespace AppForSEII.UIT.SubastarLibros
         }   
 
 
+        //CDP2 y CDP3: Seleccionar libros y continuar
         [Theory]
         [InlineData("CP_UnLibro", libroTitulo1, "")]
         [InlineData("CP_VariosLibros", libroTitulo1, libroTitulo2)]
@@ -177,21 +209,34 @@ namespace AppForSEII.UIT.SubastarLibros
         }
 
 
-        [Fact(Skip = "Requiere preparar la base de datos de pruebas con todos los libros sin stock.")]
+        //CDP4: Notificar al usuario de que no hay libros disponibles
+        [Fact]
         [Trait("LevelTesting", "Functional Testing")]
         public void CU3_FA0_CP03_NoLibrosDisponibles()
         {
-            // Act
-            InitialStepsForSubastarLibros_UIT();
+            try
+            {
+                // Arrange: dejamos todos los libros sin stock solo para este caso
+                ActualizarStockLibros(0);
 
-            // Assert
-            Assert.True(listlibros.CheckMessageErrorNotAvailableLibros(mensajeNoLibros));
-            Assert.Empty(_driver.FindElements(By.Id("TablaLibros")));
-            Assert.True(listlibros.CheckCarritoVacio());
-            Assert.True(listlibros.CheckPujarLibrosDisabled());
+                // Act
+                InitialStepsForSubastarLibros_UIT();
+
+                // Assert
+                Assert.True(listlibros.CheckMessageErrorNotAvailableLibros(mensajeNoLibros));
+                Assert.Empty(_driver.FindElements(By.Id("TablaLibros")));
+                Assert.True(listlibros.CheckCarritoVacio());
+                Assert.True(listlibros.CheckPujarLibrosDisabled());
+            }
+            finally
+            {
+                // Restauramos el stock al terminar, tanto si pasa como si falla
+                ActualizarStockLibros(10);
+            }
         }
 
 
+        //CDP5, CDP6 y CDP7: filtrar libros por título y editorial
         [Theory]
         [InlineData("CP_Titulo", "La sombra del viento", "")]
         [InlineData("CP_Editorial", "", "Tusquets Editores")]
@@ -229,6 +274,7 @@ namespace AppForSEII.UIT.SubastarLibros
         }
 
 
+        //CDP8: no se encuentran libros que coincidan
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
         public void CU3_FA1_FiltroSinResultados()
@@ -245,6 +291,7 @@ namespace AppForSEII.UIT.SubastarLibros
         }
 
 
+        //CDP9: Eliminar libros de la puja en su selección
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
         public void CU3_FA3_EliminarLibrosSubasta()
@@ -270,6 +317,7 @@ namespace AppForSEII.UIT.SubastarLibros
         }
 
 
+        //CDP 10: No se deja continuar sin libros añadidos
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
         public void CU3_FA4_PujarLibrosDeshabilitadoSinSeleccion()
@@ -283,9 +331,10 @@ namespace AppForSEII.UIT.SubastarLibros
         }
         
 
+        //CDP11: Se accede sin autenticación
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
-        public void CU3_AccesoSinAutenticacion()
+        public void CU3_FB_AccesoSinAutenticacion()
         {
             // Act
             _driver.Navigate().GoToUrl(_URI + "subastas/seleccionarlibrosparasubastar");
@@ -302,9 +351,10 @@ namespace AppForSEII.UIT.SubastarLibros
 
 
         // PRUEBAS FUNCIONALES DE DETAILSSUBASTAS
+        //CDP12: Mostrar detalles de una subasta
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
-        public void CU3_MostrarDetallesSubasta()
+        public void CU3_FB_MostrarDetallesSubasta()
         {
             //Arrange
             var detallesEsperados = new List<string[]> { 
@@ -325,12 +375,13 @@ namespace AppForSEII.UIT.SubastarLibros
         }
 
 
+        //CDP13 y CDP14: Acceso a una subasta inaccesible
         //esta prueba se refiere a cuando una subasta pertenece a otro usuario o no existe directamente
         [Theory]
         [InlineData(999, "API Error 404 para SubastaID=999")]
         [InlineData(1, "La subasta es nula o pertenece a otro usuario")]
         [Trait("LevelTesting", "Functional Testing")]
-        public void CU3_AccesoDenegadoSubasta(int SubastaID, string expectedError)
+        public void CU3_FB_AccesoDenegadoSubasta(int SubastaID, string expectedError)
         {
             //Act
             Precondition_perform_login();
@@ -345,12 +396,37 @@ namespace AppForSEII.UIT.SubastarLibros
 
 
         // PRUEBAS FUNCIONALES DE CREATESUBASTAS
+        //CDP15: Vista de libros seleccionados en create
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU3_FB_VistaInicialCreateSubasta()
+        {
+            // Arrange
+            var librosSeleccionados = new List<string> { libroTitulo1, libroTitulo2 };
+            var expectedItems = new List<string[]>
+            {
+                new string[] { libroTitulo1, libroAutor1, libroEditorial1 },
+                new string[] { libroTitulo2, libroAutor2, libroEditorial2 }
+            };
+
+            // Act
+            InitialStepsForSubastarLibros_UIT();
+            listlibros.SelectLibros(librosSeleccionados);
+            listlibros.PujarLibros();
+
+            // Assert
+            Assert.True(createsubasta.CheckListOfSubastaItems(expectedItems), "No se muestran los libros seleccionados con título, autor y editorial.");
+            Assert.False(createsubasta.CheckSubmitDisabled(), "El botón Subastar libros debería estar habilitado.");
+        }
+        
+
+        //CDP 16, 17 y 18: Flujos completos de la creacción de una subasta
         [Theory]
         [InlineData("CU3_1", libroTitulo1, libroAutor1, "13", "Visa", "Libro muy recomendado para todos", "13")]
         [InlineData("CU3_2", libroTitulo2, libroAutor2, "14", "GooglePay", "", "14")]
         [InlineData("CU3_3", libroTitulo3, libroAutor3, "7", "PayPal", "", "7")]
         [Trait("LevelTesting", "Functional Testing")]
-        public void CU3_CrearSubastaFlujoCompletostring(
+        public void CU3_FB_CrearSubastaFlujoCompleto(
             string idCaso,
             string tituloLibro,
             string autorLibro,
@@ -386,6 +462,7 @@ namespace AppForSEII.UIT.SubastarLibros
         }
 
 
+        //CDP19: Modificación de libros para pujar desde create 
         //modificar libros sin perder los datos introducidos
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
@@ -413,6 +490,7 @@ namespace AppForSEII.UIT.SubastarLibros
         }
 
 
+        //CDP20-25: Avisos por campos obligatorios sin rellenar
         [Theory]
         [InlineData("CP_SinNombre", "", apellidosUsuario, telefonoUsuario, "GooglePay", descripcionValida, "15", "Nombre")]
         [InlineData("CP_SinApellidos", nombreUsuario, "", telefonoUsuario, "GooglePay", descripcionValida, "15", "Apellidos")]
@@ -442,6 +520,7 @@ namespace AppForSEII.UIT.SubastarLibros
         }
 
 
+        //CDP26 Y CDP27: Precio de puja incorrecto
         [Theory]
         [InlineData("CP_PrecioCero", "0", "mayor que 0")]
         [InlineData("CP_PrecioNegativo", "-8", "mayor que 0")]
@@ -466,6 +545,7 @@ namespace AppForSEII.UIT.SubastarLibros
         }
 
 
+        //CDP28: Cancelar pop-up de confirmación de subasta
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
         public void CU3_FA6_CancelarModal()
