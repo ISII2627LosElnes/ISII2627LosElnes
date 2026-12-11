@@ -78,11 +78,32 @@ namespace AppForSEII.UIT.CUReponerLibros_UIT
             Thread.Sleep(2000);
         }
 
+        //Método para volver a poner los libros a stock = 0 para pruebas posteriores.
+        private void RestaurarStockLibros()
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = "sqlcmd",
+                // Pon aquí el Server y Database exactos de tu appsettings.json
+                Arguments = "-S localhost\\SQLEXPRESS -d AppForSEII_Web-26-27 -E -C -Q \"UPDATE Libros SET Stock = 0 WHERE Id IN (1, 2, 3);\"",
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+
+            using var process = System.Diagnostics.Process.Start(psi);
+            string output = process!.StandardOutput.ReadToEnd();
+            string error = process.StandardError.ReadToEnd();
+            process.WaitForExit();
+        }
+
         // Mostrar todos los libros agotados (Lista de Libros Disponibles)
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
         public void CU2_FB_MostrarTodosLosLibrosAgotados()
         {
+            //Arrange
             var expectedLibros = new List<string[]>
             {
                 new string[] { libroTitulo1, libroAutor1, libroGenero1, libroFecha1, libroPrecio1 },
@@ -90,8 +111,10 @@ namespace AppForSEII.UIT.CUReponerLibros_UIT
                 new string[] { libroTitulo3, libroAutor3, libroGenero3, libroFecha3, libroPrecio3 }
             };
 
+            //Act
             InitialStepsForReponerLibros_UIT();
 
+            //Assert
             Assert.True(selectReposiciones_PO.CheckListOfLibros(expectedLibros));
         }
 
@@ -103,6 +126,7 @@ namespace AppForSEII.UIT.CUReponerLibros_UIT
         [Trait("LevelTesting", "Functional Testing")]
         public void CU2_FA1_FiltrarPorAutorYGenero(string idCaso, string autor, string genero)
         {
+            //Arrange
             var libro1 = new string[] { libroTitulo1, libroAutor1, libroGenero1, libroFecha1, libroPrecio1 };
             var libro2 = new string[] { libroTitulo2, libroAutor2, libroGenero2, libroFecha2, libroPrecio2 };
             var libro3 = new string[] { libroTitulo3, libroAutor3, libroGenero3, libroFecha3, libroPrecio3 };
@@ -123,9 +147,11 @@ namespace AppForSEII.UIT.CUReponerLibros_UIT
                 expectedLibros.Add(libro2);
             }
 
+            //Act
             InitialStepsForReponerLibros_UIT();
             selectReposiciones_PO.FilterLibros(autor, genero);
 
+            //Assert
             Assert.True(selectReposiciones_PO.CheckListOfLibros(expectedLibros));
         }
 
@@ -134,11 +160,14 @@ namespace AppForSEII.UIT.CUReponerLibros_UIT
         [Trait("LevelTesting", "Functional Testing")]
         public void CU2_FA1_NoLibrosEncontrados()
         {
+            //Arrange
             var mensajeEsperado = "No hay libros disponibles para reponer con esos filtros.";
 
+            //Act
             InitialStepsForReponerLibros_UIT();
             selectReposiciones_PO.FilterLibros("", "Ensayo");
 
+            //Assert
             Assert.True(selectReposiciones_PO.CheckNoLibrosFound(mensajeEsperado));
         }
 
@@ -147,12 +176,15 @@ namespace AppForSEII.UIT.CUReponerLibros_UIT
         [Trait("LevelTesting", "Functional Testing")]
         public void CU2_FA3_EliminarLibroDelCarrito()
         {
+            //Arrange
             var librosIniciales = new List<string> { libroTitulo1, libroTitulo2 };
 
+            //Act
             InitialStepsForReponerLibros_UIT();
             selectReposiciones_PO.SelectLibros(librosIniciales);
             selectReposiciones_PO.RemoveLibro(libroTitulo2);
 
+            //Assert
             Assert.True(selectReposiciones_PO.CheckLibroSeleccionado(libroTitulo1));
             Assert.False(selectReposiciones_PO.CheckLibroSeleccionado(libroTitulo2));
             Assert.False(selectReposiciones_PO.CheckReponerLibrosDisabled());
@@ -192,6 +224,7 @@ namespace AppForSEII.UIT.CUReponerLibros_UIT
             string comentario,
             string errorEsperado)
         {
+            //Act
             InitialStepsForReponerLibros_UIT();
             selectReposiciones_PO.SelectLibros(new List<string> { libroTitulo1 });
             selectReposiciones_PO.ReponerLibros();
@@ -200,6 +233,7 @@ namespace AppForSEII.UIT.CUReponerLibros_UIT
             createReposicion_PO.FillInReposicionItem(libroTitulo1, cantidad);
             createReposicion_PO.PressReponerLibros();
 
+            //Assert
             Assert.True(createReposicion_PO.CheckValidationError(errorEsperado),
                 $"En {idCaso} no se mostró el error esperado: '{errorEsperado}'.");
         }
@@ -209,12 +243,14 @@ namespace AppForSEII.UIT.CUReponerLibros_UIT
         [Trait("LevelTesting", "Functional Testing")]
         public void CU2_FA5_ModificarLibrosManteniendoDatos()
         {
+            //Arrange
             string comentarioPrueba = "Reposición urgente de libros agotados";
             var expectedItemsTrasModificar = new List<string[]>
             {
                 new string[] { libroTitulo2, libroAutor2, libroPrecio2 }
             };
 
+            //Act
             InitialStepsForReponerLibros_UIT();
             selectReposiciones_PO.SelectLibros(new List<string> { libroTitulo1, libroTitulo2 });
             selectReposiciones_PO.ReponerLibros();
@@ -226,22 +262,10 @@ namespace AppForSEII.UIT.CUReponerLibros_UIT
             selectReposiciones_PO.RemoveLibro(libroTitulo1);
             selectReposiciones_PO.ReponerLibros();
 
+            //Assert
             Assert.True(createReposicion_PO.CheckReposicionInfo(
                 usuarioNombre, usuarioApellido, usuarioTelefono, "Visa", comentarioPrueba));
             Assert.True(createReposicion_PO.CheckListOfReposicionItems(expectedItemsTrasModificar));
-        }
-
-        // Vista Detail: reposición inexistente
-        [Fact]
-        [Trait("LevelTesting", "Functional Testing")]
-        public void CU2_Detail_ReposicionNoEncontrada()
-        {
-            Precondition_perform_login();
-            Thread.Sleep(2000);
-            selectReposiciones_PO.WaitForBeingVisible(By.Id("SelectReposiciones"));
-            _driver.Navigate().GoToUrl(_URI.TrimEnd('/') + "/reposiciones/detailreposicion?ReposicionID=0");
-
-            Assert.True(detailsReposicion_PO.CheckErrorReposicion("no existe ninguna reposición con id=0"));
         }
 
         // CU2_1, CU2_2 y CU2_3 (Esc-1 / FB): Flujo básico completo (Select -> Create -> Detail)
@@ -259,11 +283,13 @@ namespace AppForSEII.UIT.CUReponerLibros_UIT
             string comentario,
             string precioTotalEsperado)
         {
+            //Arrange
             var expectedItemsDetail = new List<string[]>
             {
                 new string[] { tituloLibro, autorLibro, cantidad }
             };
 
+            //Act
             InitialStepsForReponerLibros_UIT();
             selectReposiciones_PO.SelectLibros(new List<string> { tituloLibro });
             selectReposiciones_PO.ReponerLibros();
@@ -277,6 +303,7 @@ namespace AppForSEII.UIT.CUReponerLibros_UIT
             var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(15));
             wait.Until(d => d.Url.Contains("/reposiciones/detailreposicion"));
 
+            //Assert
             Assert.True(detailsReposicion_PO.CheckReposicionDetail(
                 usuarioNombre,
                 usuarioApellido,
@@ -295,11 +322,32 @@ namespace AppForSEII.UIT.CUReponerLibros_UIT
         [Trait("LevelTesting", "Functional Testing")]
         public void CU2_FA0_NoHayLibrosDisponibles()
         {
+            //Arrange
             var mensajeEsperado = "No hay libros disponibles para reponer con esos filtros.";
 
+            //Act
             InitialStepsForReponerLibros_UIT();
 
+            //Assert
             Assert.True(selectReposiciones_PO.CheckNoLibrosFound(mensajeEsperado));
+            RestaurarStockLibros();
+        }
+
+        // CU2_18 (Esc-8 /FB (Paso 7 - Vista Detail)): Consulta de una reposición inexistente o no autorizada (ReposicionID no válido)
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU2_Detail_ReposicionNoEncontrada()
+        {
+            //Arrange
+            Precondition_perform_login();
+            Thread.Sleep(2000);
+
+            //Act
+            selectReposiciones_PO.WaitForBeingVisible(By.Id("SelectReposiciones"));
+            _driver.Navigate().GoToUrl(_URI.TrimEnd('/') + "/reposiciones/detailreposicion?ReposicionID=0");
+
+            //Assert
+            Assert.True(detailsReposicion_PO.CheckErrorReposicion("no existe ninguna reposición con id=0"));
         }
     }
 }
