@@ -141,6 +141,7 @@ public class SubastasController : ControllerBase
                     return BadRequest(new ValidationProblemDetails(ModelState));
                 }
 
+
                 // 4. Solo procesar el ítem si cumple con el stock y el precio de puja válidos
                 //gracias a la comprobaciones anteriores, lo hacemos con seguridad
                     var subastaItem = new SubastaItem(item.Descripcion, item.PrecioPuja, 
