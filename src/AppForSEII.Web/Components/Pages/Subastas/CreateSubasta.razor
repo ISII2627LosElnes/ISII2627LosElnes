@@ -296,7 +296,7 @@
                 {
                     Titulo = ri.Titulo,
                     Autor = ri.Autor,
-                    Descripcion = ri.Descripcion,
+                    Descripcion = string.IsNullOrWhiteSpace(ri.Descripcion) ? (subasta.Descripcion ?? "") : ri.Descripcion,
                     PrecioPuja = ri.PrecioPuja
                 }).ToList()
             };
