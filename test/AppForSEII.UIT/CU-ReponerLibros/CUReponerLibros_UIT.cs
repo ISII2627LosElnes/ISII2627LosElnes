@@ -349,5 +349,53 @@ namespace AppForSEII.UIT.CUReponerLibros_UIT
             //Assert
             Assert.True(detailsReposicion_PO.CheckErrorReposicion("no existe ninguna reposición con id=0"));
         }
+
+        //Examen Sprint3
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void ExamenSprint3()
+        {
+            try
+            {
+                //Arrange
+                string expectedComentario = "Una buena lectura durante el examen";
+                var expectedLibros = new List<string[]>
+                {
+                    new string[] { libroTitulo2, libroAutor2, "2" }
+                };
+
+                //Act
+                InitialStepsForReponerLibros_UIT();
+                selectReposiciones_PO.FilterLibros(libroAutor1, "");
+                selectReposiciones_PO.SelectLibros(new List<string>{libroTitulo1});
+                selectReposiciones_PO.FilterLibros("",libroGenero2);
+                selectReposiciones_PO.SelectLibros(new List<string>{libroTitulo2});
+                selectReposiciones_PO.RemoveLibro(libroTitulo1);
+                selectReposiciones_PO.ReponerLibros();
+
+                createReposicion_PO.FillInReposicionInfo(usuarioNombre, usuarioApellido, usuarioTelefono, "Visa", expectedComentario);
+                createReposicion_PO.FillInReposicionItem(libroTitulo2, "2");
+                createReposicion_PO.PressReponerLibros();
+                createReposicion_PO.PressConfirmDialog();
+
+                //Assert
+                Assert.True(detailsReposicion_PO.CheckReposicionDetail(
+                    usuarioNombre,
+                    usuarioApellido,
+                    usuarioTelefonoBD,
+                    "Visa",
+                    DateTime.Today.ToString("dd/MM/yyyy"),
+                    "33,00 €"),
+                    $"Los datos generales del recibo no coinciden.");
+
+                Assert.True(detailsReposicion_PO.CheckListOfReposicionItems(expectedLibros),
+                    $"Los libros repuestos del recibo no coinciden.");
+    
+                }
+            finally
+            {
+                RestaurarStockLibros();
+            }
+        }
     }
 }
