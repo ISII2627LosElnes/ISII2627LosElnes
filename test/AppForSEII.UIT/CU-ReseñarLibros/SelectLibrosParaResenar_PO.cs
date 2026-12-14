@@ -33,6 +33,8 @@ namespace AppForSEII.UIT.CUResenarLibros_UIT
             //Esperamos a que el campo tipo de libro esté disponible
             WaitForBeingClickable(_tipoLibroBy);
 
+            _tipoLibro().Clear();
+            _genero().Clear();
             //Introducimos el tipo de libro y el genero 
             _tipoLibro().SendKeys(tipoLibro);
             _genero().SendKeys(genero);

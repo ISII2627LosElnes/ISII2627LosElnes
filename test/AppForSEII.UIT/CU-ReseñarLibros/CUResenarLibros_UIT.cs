@@ -523,6 +523,51 @@ namespace AppForSEII.UIT.CUResenarLibros_UIT
 
             Assert.True(createResena.CheckResenaItem(libroId1, calificacion, descripcion),"No se han conservado los datos del libro");
         }
+
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void FlujoCompleto_EXAMEN()
+        {
+            //Arrange
+            var listaLibros1 = new List<string> {libroTitulo1};
+            var listaLibros2 = new List<string> {libroTitulo2};
+
+            var createResena = new CreateResena_PO(_driver, _output);
+            string nombre = "Manuel";
+            string apellidos = "González";
+            string direccion = "Calle Talavera de la Reina, Toledo";
+            string telefono = "600000002";
+            string tituloResena = "Resena: Buen libro";
+            string calificacion = "4";
+            string descripcion = "Una historia entretenida y bien escrita";
+            string fechaResena = DateTime.Today.ToString("dd/MM/yyyy");
+
+            var detailResena = new DetailResena_PO(_driver, _output);
+             var expectedResenaItems = new List<string[]>
+            {
+                new string[] { libroTitulo2, libroEditorial2, libroTipo2,calificacion,descripcion},
+            };
+
+            //Act
+            InitialStepsForResenarLibros_UIT();
+            listlibros.FilterLibros(libroTipo1,"");
+            listlibros.SelectLibros(listaLibros1);
+            listlibros.FilterLibros("",libroGenero2);
+            listlibros.SelectLibros(listaLibros2);
+            listlibros.HacerResena();
+            createResena.RemoveLibro(libroId1);
+            createResena.FillInResenaInfo(nombre,apellidos,direccion,telefono,tituloResena);
+            createResena.FillInResenaItem(libroId2,calificacion,descripcion);
+            createResena.PressPublicarResena();
+            createResena.PressOkModalDialog();
+            Thread.Sleep(2000);
+
+            //Assert
+            Assert.True(detailResena.CheckResenaDetail(nombre,apellidos,telefono,fechaResena), "Los datos generales de la reseña no coinciden");
+            Assert.True(detailResena.CheckListOfResenaItems(expectedResenaItems),"Los libros reseñados no coinciden");
+            
+        }
+        
     }
     
 }
