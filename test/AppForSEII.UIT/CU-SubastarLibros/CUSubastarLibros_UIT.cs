@@ -564,5 +564,45 @@ namespace AppForSEII.UIT.SubastarLibros
             Assert.Empty(_driver.FindElements(By.Id("Button_DialogCancel")));
             Assert.False(createsubasta.CheckSubmitDisabled());
         }
+
+
+
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU3_ExamenSprint3()
+        {
+            //Arrange
+            var expectedLibros = new List<string[]>
+            {
+                new string[] {libroTitulo2, libroAutor2, descripcionValida}
+            };
+
+            //Act
+            InitialStepsForSubastarLibros_UIT();
+
+            //filtrado por título y agregación de un libro devuelto
+            listlibros.FilterLibros("La sombra del viento", "");
+            listlibros.SelectLibros(new List<string>{libroTitulo1});
+
+            //filtrado por editorial y agregación de un libro devuelto
+            listlibros.FilterLibros("", "Planeta");
+            listlibros.SelectLibros(new List<string>{libroTitulo2});
+
+            //elimino el primer libro añadido
+            listlibros.RemoveLibro(libroTitulo1);
+
+            //continuar flujo básico hasta el final
+            listlibros.PujarLibros();
+            createsubasta.FillSubastaForm(nombreUsuario, apellidosUsuario, telefonoUsuario, "Visa", descripcionValida);
+            createsubasta.SetPrecioPuja(libroTitulo2, "7");
+            createsubasta.PressSubastarLibros();
+            createsubasta.ConfirmarDialogo();
+
+            //Assert
+            Assert.True(detailsubasta.CheckSubastaDetail(nombreUsuario, apellidosUsuario, telefonoUsuario,
+            "7", DateTime.Today.ToString("dd/MM/yyyy")), "Los datos no coinciden");
+
+            Assert.True(detailsubasta.CheckListOfSubastaItems(expectedLibros), "Los libros subastados no coinciden");
+        }
     }
 }
