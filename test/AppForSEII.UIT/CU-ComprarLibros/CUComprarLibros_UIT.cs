@@ -949,5 +949,145 @@ namespace AppForSEII.UIT.ComprarLibros
 
             Assert.True(createcompra.CheckComprarLibrosEnabled());
         }
+
+        //CP38 EXAMEN
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void CU1_CP38_Examen()
+        {
+        //Arrange
+        InitialStepsForComprarLibros_UIT();
+
+                listlibros.WaitForBeingVisible(By.Id("TableOfLibros"));
+
+                //Act
+                
+                //Filtramos por género y seleccionamos el primer libro.
+                listlibros.FilterLibros("Misterio", "");
+
+                listlibros.WaitForBeingVisible(By.Id("TableOfLibros"));
+                
+                int libroId1 = listlibros.GetLibroId(libroTitulo1);
+
+                listlibros.SelectLibros(new List<int> {libroId1});
+
+                Assert.True(listlibros.CheckSelectedLibros(new List<string>{libroTitulo1}));
+
+                Assert.True(listlibros.CheckShoppingCart("20,50 €"));
+
+
+                //Filtramos por precio y seleccionamos el primer libro.
+                listlibros.FilterLibros("", "22.00");
+                
+                listlibros.WaitForBeingVisible(By.Id("TableOfLibros"));
+                
+                int libroId2 = listlibros.GetLibroId(libroTitulo2);
+
+                listlibros.SelectLibros(new List<int> {libroId2});
+
+                Assert.True(listlibros.CheckSelectedLibros(new List<string>{libroTitulo1,libroTitulo2}));
+
+                Assert.True(listlibros.CheckShoppingCart("42,50 €"));
+
+
+                //Accedemos al formulario de compra
+                listlibros.ComprarLibros();
+
+                createcompra.WaitForCreateCompra();
+
+
+                //Eliminamos el primer libro.
+                int idEliminar=createcompra.GetLibroId(libroTitulo1);
+
+                createcompra.RemoveLibro(idEliminar);
+
+                Assert.True(createcompra.CheckLibroEliminado(libroTitulo1));
+
+
+                //Establecemos cantidad válida para el libro restante
+                int idRestante=createcompra.GetLibroId(libroTitulo2);
+
+                createcompra.ModifyCantidad(idRestante,2);
+
+                //Rellenamos el formulario
+                FillValidCompraForm();
+
+                var expectedLibros = new List<string[]>
+                {
+                    new string[] { libroTitulo2, libroGenero2, libroEditorial2, libroPrecio2, "2" }
+                };
+
+                Assert.True(createcompra.CheckListOfLibrosComprados(expectedLibros));
+                Assert.True(createcompra.CheckCantidad(idRestante, 2));
+                Assert.True(createcompra.CheckPrecioTotal("44,00 €"));
+
+                Assert.True(createcompra.CheckCustomerData(nombreCliente, apellidosCliente));
+
+                Assert.True(createcompra.CheckFormData(
+                    direccionCliente, telefonoCliente, "", visa));
+
+                //Confirmamos la compra.
+                createcompra.ComprarLibros();
+
+                Assert.True(createcompra.CheckConfirmacionCompra());
+
+                DateTime inicioCompra = DateTime.Now;
+
+                createcompra.ConfirmarCompra();
+
+                // Assert
+
+                //Comprobamos la navegación al detalle.
+                Assert.True(createcompra.CheckNavegacionDetailCompra());
+
+                DateTime finCompra = DateTime.Now;
+
+                // Comprobamos que se ha generado un ID de compra válido.
+                var uri = new Uri(_driver.Url);
+
+                string parametroCompra = uri.Query.TrimStart('?')
+                    .Split('&')
+                    .First(p => p.StartsWith("CompraID="));
+
+                Assert.True(int.TryParse(
+                    parametroCompra.Split('=')[1], out int compraId));
+
+                Assert.True(compraId > 0);
+
+                // Comprobamos la fecha de la compra.
+                string fechaCompra = _driver.FindElement(By.Id("FechaCompra")).Text;
+
+                Assert.True(DateTime.TryParseExact(
+                    fechaCompra,
+                    "dd/MM/yyyy HH:mm:ss",
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None,
+                    out DateTime fechaRegistrada));
+
+                Assert.InRange(fechaRegistrada,
+                    inicioCompra.AddSeconds(-1),
+                    finCompra.AddSeconds(1));
+
+                // Comprobamos los datos del cliente.
+                Assert.True(detailcompra.CheckCustomerData(
+                    nombreCliente + " " + apellidosCliente,
+                    direccionCliente,
+                    telefonoCliente));
+
+                // Comprobamos los datos de la compra.
+                Assert.True(detailcompra.CheckCompraDetails(
+                    "Visa", fechaCompra, "Sin descuento", "44,00 €"));
+
+                // Comprobamos que solo se ha comprado el segundo libro.
+                var expectedDetalle = new List<string[]>
+                {
+                    new string[] { libroTitulo2, libroGenero2, libroEditorial2, "2" }
+                };
+
+                Assert.True(detailcompra.CheckListOfLibrosComprados(expectedDetalle));
+            }
+
     }
+
+    
 }
